@@ -1,0 +1,56 @@
+import { AnimatePresence, motion } from 'motion/react'
+import { useEffect } from 'react'
+import type { Space } from '../data/sample-data'
+import { Details } from './details'
+
+interface Props {
+  space: Space | null
+  onClose: () => void
+}
+
+/** Slides the space details in from the right. Escape or a click outside closes it. */
+export function Drawer({ space, onClose }: Props) {
+  useEffect(() => {
+    if (!space) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [space, onClose])
+
+  return (
+    <AnimatePresence>
+      {space && (
+        <>
+          <motion.div
+            key="backdrop"
+            className="fixed inset-0 z-40 bg-black/20"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+          />
+          <motion.div
+            key="panel"
+            role="dialog"
+            aria-modal="true"
+            aria-label={space.name}
+            className="fixed right-0 top-0 z-50 h-full w-full max-w-md overflow-y-auto bg-white"
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'spring', stiffness: 320, damping: 34 }}
+          >
+            <button
+              type="button"
+              onClick={onClose}
+              className="eyebrow absolute right-6 top-6 z-10 text-gray-500 hover:text-primary"
+            >
+              Close ✕
+            </button>
+            <Details space={space} />
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+  )
+}

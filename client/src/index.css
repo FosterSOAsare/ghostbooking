@@ -1,1 +1,35 @@
 @import "tailwindcss";
+
+/* Design tokens, taken from the Amethyst design */
+@theme {
+  --color-primary: #941b1b;
+  --color-secondary: #c2410c;
+  --color-dark: #62412e;
+  --color-charcoal: #2a2e33;
+  --color-page: #f8f9fa;
+
+  --font-marcellus: "Marcellus", serif;
+  --font-abhaya: "Abhaya Libre", serif;
+  --font-manrope: "Manrope", sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-page font-manrope text-gray-800 antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-marcellus text-gray-900;
+  }
+
+  ::selection {
+    @apply bg-primary text-white;
+  }
+}
+
+/* Small uppercase label used across the design */
+@utility eyebrow {
+  @apply text-[10px] font-bold uppercase tracking-widest;
+}
