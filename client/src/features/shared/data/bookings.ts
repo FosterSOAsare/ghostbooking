@@ -1,41 +1,81 @@
+import { buildings, findSpace } from './buildings'
+import type { Space } from './floors'
 import type { BookingStatus } from './statuses'
 
-// Sample data until the booking API exists.
+// Bookings come from the same sample data as the map: every space with a booking today,
+// plus a short history of bookings that were released or ended earlier.
 
 export interface Booking {
-  time: string
+  id: string
+  spaceId: string
+  /** "Room Atlas" or "Desk D-04". */
   space: string
-  zone: string
+  /** "Euralille Tower · Floor 3". */
+  location: string
+  time: string
   user: string
   status: BookingStatus
   note: string
 }
 
-export const sampleBookings: Booking[] = [
-  { time: '10:10-13:00', space: 'Desk D-04', zone: 'Zone A · sensor', user: 'Léa M.', status: 'BOOKED', note: 'Releases at 10:25 if nobody arrives' },
-  { time: '09:00-17:30', space: 'Desk D-11', zone: 'Zone B · QR', user: 'Nathan D.', status: 'CHECKED_IN', note: 'Checked in by QR at 09:06' },
-  { time: '10:00-11:00', space: 'Room Atlas', zone: '8 seats · sensor', user: 'Inès B.', status: 'CHECKED_IN', note: 'Checked in by sensor at 10:02' },
-  { time: '11:00-15:00', space: 'Desk D-05', zone: 'Zone A · sensor', user: 'Lucas P.', status: 'BOOKED', note: 'Starts in 40 min' },
-  { time: '08:30-10:00', space: 'Desk D-03', zone: 'Zone A · sensor', user: 'Chloé F.', status: 'RELEASED', note: 'No presence by 08:45' },
-  { time: '09:00-10:00', space: 'Room Boreal', zone: '4 seats · sensor', user: 'Yanis K.', status: 'ENDED', note: 'Sensor saw nobody for 30 min' },
+const spaceLabel = (s: Space) => (s.type === 'ROOM' ? `Room ${s.name}` : `Desk ${s.name}`)
+
+const current: Booking[] = buildings.flatMap((building) =>
+  building.floors.flatMap((floor) =>
+    floor.spaces.flatMap((space) =>
+      (space.bookings ?? []).map((booking, i) => {
+        // Only the first booking can be happening now; later ones are still to come.
+        const first = i === 0 && space.state !== 'FREE'
+        const checkedIn = first && (space.state === 'OCCUPIED' || space.state === 'UNKNOWN')
+        return {
+          id: `${space.id}-${booking.time}`,
+          spaceId: space.id,
+          space: spaceLabel(space),
+          location: `${building.name} · ${floor.name}`,
+          time: booking.time,
+          user: booking.user,
+          status: checkedIn ? 'CHECKED_IN' : 'BOOKED',
+          note: checkedIn ? `Checked in: ${booking.checkIn}` : ((first && space.detail) || 'Not checked in yet'),
+        } satisfies Booking
+      }),
+    ),
+  ),
+)
+
+const history: { spaceId: string; time: string; user: string; status: 'RELEASED' | 'ENDED'; note: string }[] = [
+  { spaceId: 'D-03', time: '08:30–10:00', user: 'Chloé F.', status: 'RELEASED', note: 'No presence by 08:45' },
+  { spaceId: 'D-13', time: '09:00–12:00', user: 'Yanis K.', status: 'RELEASED', note: 'Nobody scanned the QR code by 09:15' },
+  { spaceId: 'D-08', time: '09:00–12:00', user: 'Hugo R.', status: 'ENDED', note: 'Ended at 09:50: sensor saw nobody for 30 min' },
+  { spaceId: 'delta', time: '08:30–09:30', user: 'Team stand-up', status: 'ENDED', note: 'Checked out at 09:28' },
+  { spaceId: 'G-103', time: '08:00–09:30', user: 'Elsa V.', status: 'ENDED', note: 'Checked out by QR at 09:24' },
+  { spaceId: 'R-005', time: '09:00–11:00', user: 'Félix N.', status: 'RELEASED', note: 'No presence by 09:15' },
 ]
 
-export const spaceOptions: { group: string; options: { value: string; label: string; disabled?: boolean }[] }[] = [
-  {
-    group: 'Meeting rooms',
-    options: [
-      { value: 'atlas', label: 'Atlas · 8 seats' },
-      { value: 'boreal', label: 'Boreal · unavailable until 14:00', disabled: true },
-      { value: 'cedar', label: 'Cedar · 6 seats' },
-      { value: 'delta', label: 'Delta · 10 seats' },
-    ],
-  },
-  {
-    group: 'Desks',
-    options: [
-      { value: 'D-08', label: 'Desk D-08 · Zone A' },
-      { value: 'D-13', label: 'Desk D-13 · Zone B (QR)' },
-      { value: 'D-15', label: 'Desk D-15 · unavailable today', disabled: true },
-    ],
-  },
-]
+const past: Booking[] = history.flatMap((h) => {
+  const found = findSpace(h.spaceId)
+  if (!found) return []
+  return [
+    {
+      ...h,
+      id: `${h.spaceId}-${h.time}`,
+      space: spaceLabel(found.space),
+      location: `${found.building.name} · ${found.floor.name}`,
+    },
+  ]
+})
+
+/** All of today's bookings, earliest first. */
+export const bookings: Booking[] = [...current, ...past].sort((a, b) => a.time.localeCompare(b.time))
+
+/** Every space on the site for the booking form, grouped by building and floor. */
+export const spaceOptions: { group: string; options: { value: string; label: string; disabled?: boolean }[] }[] =
+  buildings.flatMap((building) =>
+    building.floors.map((floor) => ({
+      group: `${building.name} · ${floor.name}`,
+      options: floor.spaces.map((s) => {
+        const name = s.type === 'ROOM' ? `${s.name} · ${s.seats} seats` : `Desk ${s.name}${s.sensor ? '' : ' (QR)'}`
+        const unavailable = s.state === 'UNAVAILABLE'
+        return { value: s.id, label: unavailable ? `${name} · unavailable` : name, disabled: unavailable || undefined }
+      }),
+    })),
+  )

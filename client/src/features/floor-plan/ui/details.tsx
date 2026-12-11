@@ -1,4 +1,5 @@
 import type { Space } from '../../shared/data/floors'
+import { nextChange } from '../../shared/data/availability'
 import { stateStyles } from '../../shared/data/states'
 
 const rowLabel = 'eyebrow text-gray-400'
@@ -13,6 +14,9 @@ export function Details({ space, onBook }: { space: Space | null; onBook?: () =>
   }
 
   const style = stateStyles[space.state]
+  // A free space may still be booked later today; only the booking happening now is shown here.
+  const booking = space.state === 'FREE' ? undefined : space.bookings?.[0]
+  const next = nextChange(space)
   const kind = space.type === 'ROOM' ? `Meeting room · ${space.seats} seats` : `Desk · Zone ${space.zone}`
 
   return (
@@ -32,7 +36,10 @@ export function Details({ space, onBook }: { space: Space | null; onBook?: () =>
         </p>
       )}
 
-      <span className={`eyebrow mt-4 inline-block px-3 py-1.5 ${style.className}`}>{style.label}</span>
+      <p className="mt-4 flex flex-wrap items-center gap-3">
+        <span className={`eyebrow inline-block px-3 py-1.5 ${style.className}`}>{style.label}</span>
+        {next && <span className="text-sm font-semibold text-gray-900">{next}</span>}
+      </p>
       {space.detail && <p className="mt-3 text-sm text-gray-600">{space.detail}</p>}
 
       {/* Unavailable: maintenance or a reported issue */}
@@ -53,14 +60,14 @@ export function Details({ space, onBook }: { space: Space | null; onBook?: () =>
       {/* Booking */}
       <div className="mt-8 border-t border-gray-100 pt-6">
         <p className="eyebrow text-gray-500">Booking</p>
-        {space.booking ? (
+        {booking ? (
           <dl className="mt-4 grid grid-cols-[6rem_1fr] gap-y-3 text-sm">
             <dt className={rowLabel}>Who</dt>
-            <dd className="text-gray-900">{space.booking.user}</dd>
+            <dd className="text-gray-900">{booking.user}</dd>
             <dt className={rowLabel}>Time</dt>
-            <dd className="tabular-nums text-gray-900">{space.booking.time}</dd>
+            <dd className="tabular-nums text-gray-900">{booking.time}</dd>
             <dt className={rowLabel}>Check-in</dt>
-            <dd className="text-gray-900">{space.booking.checkIn}</dd>
+            <dd className="text-gray-900">{booking.checkIn}</dd>
           </dl>
         ) : (
           <p className="mt-3 text-sm text-gray-500">No booking right now.</p>

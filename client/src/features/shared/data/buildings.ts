@@ -32,17 +32,18 @@ function desk(id: string, zone: string, code: Code, hasSensor: boolean, i: numbe
   }
   switch (code) {
     case 'O':
-      return { ...base, state: 'OCCUPIED', booking: { user, time: '09:00-17:00', checkIn: hasSensor ? 'Sensor at 09:05' : 'QR at 09:05' } }
+      return { ...base, state: 'OCCUPIED', bookings: [{ user, time: '09:00-17:00', checkIn: hasSensor ? 'Sensor at 09:05' : 'QR at 09:05' }] }
     case 'B':
-      return { ...base, state: 'BOOKED', detail: 'Booked from 11:00', booking: { user, time: '11:00-15:00', checkIn: 'Not yet' } }
+      return { ...base, state: 'BOOKED', bookings: [{ user, time: '11:00-15:00', checkIn: 'Not yet' }] }
     case 'N':
-      return { ...base, state: 'NO_SHOW', detail: 'Releases at 10:25 if nobody arrives', booking: { user, time: '10:10-13:00', checkIn: 'Waiting' } }
+      return { ...base, state: 'NO_SHOW', detail: 'Releases at 10:25 if nobody arrives', bookings: [{ user, time: '10:10-13:00', checkIn: 'Waiting' }] }
     case 'X':
       return { ...base, state: 'UNAVAILABLE', detail: 'Cannot be booked today', unavailable: { reason: 'Maintenance', period: 'All day', note: 'Scheduled deep clean' } }
     case 'U':
       return { ...base, state: 'UNKNOWN', detail: 'No message for 35 min. Shown as offline, not free.' }
     default:
-      return base
+      // Some free desks are only free this morning.
+      return i % 3 === 0 ? { ...base, bookings: [{ user, time: '14:00-18:00', checkIn: 'Not yet' }] } : base
   }
 }
 
@@ -53,16 +54,21 @@ function desks(prefix: string, start: number, zone: string, pattern: string, has
   )
 }
 
-const roomDetail: Record<Space['state'], string> = {
-  FREE: 'Free all morning',
-  BOOKED: 'Booked from 11:00',
-  OCCUPIED: 'In use until 11:00',
+// Free, booked and occupied rooms need no line: the map works out when they are next free or booked.
+const roomDetail: Partial<Record<Space['state'], string>> = {
   NO_SHOW: 'Releases at 10:30 if nobody arrives',
   UNKNOWN: 'No message for 35 min. Shown as offline, not free.',
   UNAVAILABLE: 'Cannot be booked until 14:00',
 }
 
 function room(id: string, name: string, seats: number, state: Space['state']): Space {
+  const now =
+    state === 'OCCUPIED' || state === 'NO_SHOW'
+      ? [{ user: 'Team meeting', time: '10:00-11:00', checkIn: state === 'OCCUPIED' ? 'Sensor at 10:02' : 'Waiting' }]
+      : state === 'BOOKED'
+        ? [{ user: 'Project review', time: '11:00-12:00', checkIn: 'Not yet' }]
+        : []
+  const bookable = state !== 'UNAVAILABLE' && state !== 'UNKNOWN'
   return {
     id,
     name,
@@ -72,10 +78,7 @@ function room(id: string, name: string, seats: number, state: Space['state']): S
     state,
     detail: roomDetail[state],
     sensor: { deviceId: `room-sensor-${id}`, lastSeen: state === 'UNKNOWN' ? '09:45' : '10:17', battery: 85, rssi: -92 },
-    ...((state === 'OCCUPIED' || state === 'NO_SHOW') && {
-      booking: { user: 'Team meeting', time: '10:00-11:00', checkIn: state === 'OCCUPIED' ? 'Sensor at 10:02' : 'Waiting' },
-    }),
-    ...(state === 'BOOKED' && { booking: { user: 'Project review', time: '11:00-12:00', checkIn: 'Not yet' } }),
+    ...(bookable && { bookings: [...now, { user: 'Client call', time: '15:00-16:00', checkIn: 'Not yet' }] }),
     ...(state === 'UNAVAILABLE' && {
       unavailable: { reason: 'Maintenance' as const, period: 'Until 14:00', note: 'Screen being replaced' },
     }),
@@ -180,3 +183,14 @@ export const buildings: Building[] = [
     ],
   },
 ]
+
+/** Finds a space anywhere on the site, with the building and floor it is on. */
+export function findSpace(id: string): { building: Building; floor: Floor; space: Space } | null {
+  for (const building of buildings) {
+    for (const floor of building.floors) {
+      const space = floor.spaces.find((s) => s.id === id)
+      if (space) return { building, floor, space }
+    }
+  }
+  return null
+}

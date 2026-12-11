@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
 import type { Space } from '../../shared/data/floors'
+import { nextChange } from '../../shared/data/availability'
 import { stateStyles } from '../../shared/data/states'
 
 interface Props {
@@ -37,6 +38,7 @@ function Seats({ seats }: { seats: number }) {
 export function Tile({ space, selected, onSelect }: Props) {
   const style = stateStyles[space.state]
   const isRoom = space.type === 'ROOM'
+  const next = nextChange(space)
 
   return (
     <motion.button
@@ -45,6 +47,7 @@ export function Tile({ space, selected, onSelect }: Props) {
       whileTap={{ scale: 0.96 }}
       type="button"
       aria-pressed={selected}
+      title={next ? `${style.label} · ${next}` : style.label}
       onClick={() => onSelect(space.id)}
       className={`relative flex w-full flex-col justify-between text-left transition-shadow hover:shadow-md ${
         isRoom ? 'h-full p-4' : 'h-16 px-1.5 py-2'
@@ -74,7 +77,11 @@ export function Tile({ space, selected, onSelect }: Props) {
             !
           </span>
         )}
-        <span className="truncate text-[9px] font-bold uppercase tracking-wider">{style.label}</span>
+        <span className="truncate text-[9px] font-bold uppercase tracking-wider">
+          {style.label}
+          {/* Rooms have room for the next change; desks show it in the drawer and on hover */}
+          {isRoom && next && <span className="font-semibold normal-case tracking-normal opacity-80"> · {next}</span>}
+        </span>
       </span>
     </motion.button>
   )

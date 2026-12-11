@@ -1,7 +1,7 @@
 import type { Booking } from '../../shared/data/bookings'
 import { statusBadge } from '../../shared/data/statuses'
 
-export function BookingItem({ time, space, zone, user, status, note }: Booking) {
+export function BookingItem({ time, space, location, user, status, note }: Booking) {
   const badge = statusBadge[status]
 
   return (
@@ -14,7 +14,7 @@ export function BookingItem({ time, space, zone, user, status, note }: Booking) 
       <div className="flex-1">
         <p className="font-marcellus text-lg text-gray-900">{space}</p>
         <p className="text-xs text-gray-500">
-          {zone} · {user}
+          {location} · {user}
         </p>
         <p className="mt-1 text-xs text-gray-400">{note}</p>
       </div>

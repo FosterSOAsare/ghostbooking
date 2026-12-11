@@ -31,7 +31,6 @@ export function Building({ building, index, onSelect }: Props) {
   const s = shapes[kind]
   const floors = building.floors.length
   const spaces = building.floors.flatMap((f) => f.spaces)
-  const free = spaces.filter((sp) => sp.state === 'FREE').length
 
   // Oblique 3D: the side and top faces are pushed back by (dx, dy).
   const dx = Math.round(s.d * 0.75)
@@ -289,8 +288,7 @@ export function Building({ building, index, onSelect }: Props) {
           {building.name}
         </span>
         <span className="eyebrow text-gray-400">{building.area}</span>
-        <span className="mt-1.5 flex items-center gap-2 text-xs text-gray-500">
-          <span className="bg-primary px-1.5 py-0.5 text-[10px] font-bold text-white">{free} free</span>
+        <span className="mt-1.5 text-xs text-gray-500">
           {floors} floors · {spaces.length} spaces
         </span>
       </span>

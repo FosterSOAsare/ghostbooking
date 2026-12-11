@@ -8,6 +8,8 @@ export interface BookableSpace {
   seats?: number
   /** Where it is, e.g. "Euralille Tower · Floor 3". */
   location: string
+  /** Times already booked today, e.g. "10:00-11:00". */
+  taken: string[]
 }
 
 interface Props {
@@ -21,6 +23,28 @@ const labelClass = 'eyebrow mb-2 block text-gray-400'
 
 const toMinutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))
 const toTime = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+const toRange = (time: string) => time.split('-').map(toMinutes) as [number, number]
+
+const dayStart = toMinutes(timeSlots[0])
+const dayEnd = toMinutes(timeSlots[timeSlots.length - 1])
+const pct = (m: number) => `${((m - dayStart) / (dayEnd - dayStart)) * 100}%`
+
+/** The first taken time that overlaps start-end, if any. */
+const clash = (taken: string[], start: number, end: number) =>
+  taken.find((t) => {
+    const [from, to] = toRange(t)
+    return from < end && start < to
+  })
+
+/** The first free hour from the default start, so the form doesn't open on a clash. */
+function firstFree(taken: string[]): [string, string] {
+  for (const t of timeSlots) {
+    const from = toMinutes(t)
+    if (from < toMinutes(defaultStart) || from + 60 > dayEnd) continue
+    if (!clash(taken, from, from + 60)) return [t, toTime(from + 60)]
+  }
+  return [defaultStart, defaultEnd]
+}
 
 /** Books a desk or room. Design only for now: confirming shows the result but saves nothing. */
 export function BookingModal({ space, onClose }: Props) {
@@ -63,14 +87,20 @@ export function BookingModal({ space, onClose }: Props) {
 }
 
 function Content({ space, onClose }: { space: BookableSpace; onClose: () => void }) {
-  const [start, setStart] = useState(defaultStart)
-  const [end, setEnd] = useState(defaultEnd)
+  const [start, setStart] = useState(() => firstFree(space.taken)[0])
+  const [end, setEnd] = useState(() => firstFree(space.taken)[1])
   const [people, setPeople] = useState(space.seats ? Math.min(2, space.seats) : 1)
   const [title, setTitle] = useState('')
   const [booked, setBooked] = useState(false)
 
   const isRoom = space.type === 'ROOM'
-  const timeError = toMinutes(end) <= toMinutes(start) ? 'End must be after start.' : null
+  const taken = clash(space.taken, toMinutes(start), toMinutes(end))
+  const timeError =
+    toMinutes(end) <= toMinutes(start)
+      ? 'End must be after start.'
+      : taken
+        ? `${space.name} is already booked ${taken.replace('-', '–')}.`
+        : null
   const peopleError =
     isRoom && space.seats && people > space.seats ? `${space.name} only has ${space.seats} seats.` : null
   const canBook = !timeError && !peopleError && people > 0
@@ -145,6 +175,8 @@ function Content({ space, onClose }: { space: BookableSpace; onClose: () => void
       </div>
 
       <div className="mt-8 space-y-5">
+        <DayBar taken={space.taken} start={toMinutes(start)} end={toMinutes(end)} clashing={!!taken} />
+
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label htmlFor="booking-start" className={labelClass}>
@@ -244,5 +276,59 @@ function Content({ space, onClose }: { space: BookableSpace; onClose: () => void
         </button>
       </div>
     </form>
+  )
+}
+
+/** Today from 08:00 to 20:00: booked times shaded, the chosen time outlined. */
+function DayBar({ taken, start, end, clashing }: { taken: string[]; start: number; end: number; clashing: boolean }) {
+  // A label every two hours
+  const hours = timeSlots.filter((t) => toMinutes(t) % 120 === 0)
+  return (
+    <div>
+      <p className={labelClass}>Today</p>
+      <div className="relative h-9 border border-gray-200 bg-white">
+        {hours.slice(1, -1).map((t) => (
+          <span key={t} className="absolute inset-y-0 w-px bg-gray-100" style={{ left: pct(toMinutes(t)) }} />
+        ))}
+        {taken.map((t) => {
+          const [from, to] = toRange(t)
+          return (
+            <span
+              key={t}
+              title={`Booked ${t}`}
+              className="absolute inset-y-0 bg-gray-300"
+              style={{ left: pct(from), width: `calc(${pct(to)} - ${pct(from)})` }}
+            />
+          )
+        })}
+        {end > start && (
+          <motion.span
+            className={`absolute -inset-y-px border-2 ${clashing ? 'border-primary bg-primary/20' : 'border-primary bg-primary/10'}`}
+            animate={{ left: pct(start), width: `calc(${pct(end)} - ${pct(start)})` }}
+            transition={{ type: 'spring', stiffness: 400, damping: 35 }}
+          />
+        )}
+      </div>
+      <div className="relative mt-1 h-4 text-[10px] tabular-nums text-gray-400">
+        {hours.map((t, i) => (
+          <span
+            key={t}
+            className={`absolute ${i === 0 ? '' : i === hours.length - 1 ? '-translate-x-full' : '-translate-x-1/2'}`}
+            style={{ left: pct(toMinutes(t)) }}
+          >
+            {t.slice(0, 2)}
+          </span>
+        ))}
+      </div>
+      <p className="mt-2 flex items-center gap-4 text-xs text-gray-500">
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 bg-gray-300" /> Booked
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 border-2 border-primary bg-primary/10" /> Your time
+        </span>
+        {taken.length === 0 && <span>Free all day</span>}
+      </p>
+    </div>
   )
 }

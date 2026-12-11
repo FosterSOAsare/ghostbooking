@@ -1,8 +1,7 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { useCallback, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { buildings } from '../features/shared/data/buildings'
-import { BookingModal, type BookableSpace } from '../features/bookings/ui/modal'
 import type { Space } from '../features/shared/data/floors'
 import type { SpaceState } from '../features/shared/data/states'
 import { Drawer } from '../features/floor-plan/ui/drawer'
@@ -24,7 +23,7 @@ export function MapPage() {
   // Building and floor live in the URL (?building=vauban&floor=v1) so a refresh keeps the view.
   const [searchParams, setSearchParams] = useSearchParams()
   const [spaceId, setSpaceId] = useState<string | null>(null)
-  const [booking, setBooking] = useState<BookableSpace | null>(null)
+  const navigate = useNavigate()
 
   const building = buildings.find((b) => b.id === searchParams.get('building')) ?? null
   // No floor in the URL (or an unknown one): show the building's first floor.
@@ -45,13 +44,10 @@ export function MapPage() {
   }
 
   const closeDrawer = useCallback(() => setSpaceId(null), [])
-  const closeBooking = useCallback(() => setBooking(null), [])
 
-  // Booking replaces the drawer with the booking modal.
+  // Booking happens on the bookings page, which opens its modal from ?space=
   function book(s: Space) {
-    if (!building || !floor) return
-    setBooking({ name: s.name, type: s.type, seats: s.seats, location: `${building.name} · ${floor.name}` })
-    setSpaceId(null)
+    navigate(`/bookings?space=${encodeURIComponent(s.id)}`)
   }
 
   return (
@@ -156,7 +152,6 @@ export function MapPage() {
         </div>
 
         <Drawer space={space} onClose={closeDrawer} onBook={book} />
-        <BookingModal space={booking} onClose={closeBooking} />
       </main>
     </MotionConfig>
   )
