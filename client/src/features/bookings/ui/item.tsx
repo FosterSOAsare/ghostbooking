@@ -1,5 +1,5 @@
-import type { Booking } from '../data/sample-data'
-import { statusBadge } from '../data/statuses'
+import type { Booking } from '../../shared/data/bookings'
+import { statusBadge } from '../../shared/data/statuses'
 
 export function BookingItem({ time, space, zone, user, status, note }: Booking) {
   const badge = statusBadge[status]

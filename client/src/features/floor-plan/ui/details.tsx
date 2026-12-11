@@ -1,10 +1,9 @@
-import { Link } from 'react-router'
-import type { Space } from '../data/sample-data'
-import { stateStyles } from '../data/states'
+import type { Space } from '../../shared/data/floors'
+import { stateStyles } from '../../shared/data/states'
 
 const rowLabel = 'eyebrow text-gray-400'
 
-export function Details({ space }: { space: Space | null }) {
+export function Details({ space, onBook }: { space: Space | null; onBook?: () => void }) {
   if (!space) {
     return (
       <aside className="border border-dashed border-gray-300 p-8 text-sm text-gray-500">
@@ -20,6 +19,18 @@ export function Details({ space }: { space: Space | null }) {
     <aside className="border border-gray-100 bg-white p-8 shadow-sm">
       <p className="eyebrow text-gray-500">{kind}</p>
       <h2 className="mt-2 text-3xl">{space.name}</h2>
+
+      {space.type === 'ROOM' && (
+        <p className="mt-3 flex items-center gap-2 text-sm text-gray-700">
+          <svg viewBox="0 0 24 24" className="h-4 w-4 text-primary" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" strokeLinecap="round" />
+          </svg>
+          <span>
+            Capacity: <span className="font-semibold text-gray-900">{space.seats} seats</span>
+          </span>
+        </p>
+      )}
 
       <span className={`eyebrow mt-4 inline-block px-3 py-1.5 ${style.className}`}>{style.label}</span>
       {space.detail && <p className="mt-3 text-sm text-gray-600">{space.detail}</p>}
@@ -87,12 +98,13 @@ export function Details({ space }: { space: Space | null }) {
           Not bookable
         </p>
       ) : (
-        <Link
-          to={`/bookings?space=${encodeURIComponent(space.id)}`}
-          className="mt-8 block bg-primary px-7 py-4 text-center text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:bg-black"
+        <button
+          type="button"
+          onClick={onBook}
+          className="mt-8 block w-full bg-primary px-7 py-4 text-center text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:bg-black"
         >
           Book this space
-        </Link>
+        </button>
       )}
     </aside>
   )

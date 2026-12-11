@@ -1,4 +1,4 @@
-import { spaceOptions } from '../data/sample-data'
+import { spaceOptions } from '../../shared/data/bookings'
 
 const inputClass =
   'w-full border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 focus:border-primary focus:outline-none'
@@ -56,7 +56,7 @@ export function BookingForm() {
           </span>
           <div>
             <p className="font-semibold text-gray-900">Desk D-04 was just taken</p>
-            <p className="mt-1 text-gray-600">Someone booked 10:10–13:00 a moment before you. Pick another desk.</p>
+            <p className="mt-1 text-gray-600">Someone booked 10:10-13:00 a moment before you. Pick another desk.</p>
           </div>
         </div>
 

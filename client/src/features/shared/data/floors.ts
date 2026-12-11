@@ -60,34 +60,34 @@ const desk = (id: string, zone: string, state: Space['state'], extra: Partial<Sp
 })
 
 const floor1: Space[] = [
-  { id: 'agora', name: 'Agora', type: 'ROOM', zone: 'ROOMS', seats: 12, state: 'BOOKED', detail: 'Booked from 10:30', booking: { user: 'Clara N.', time: '10:30–12:00', checkIn: 'Not yet' }, sensor: sensor('room-sensor-agora', '10:17', 90, -86) },
+  { id: 'agora', name: 'Agora', type: 'ROOM', zone: 'ROOMS', seats: 12, state: 'BOOKED', detail: 'Booked from 10:30', booking: { user: 'Clara N.', time: '10:30-12:00', checkIn: 'Not yet' }, sensor: sensor('room-sensor-agora', '10:17', 90, -86) },
   { id: 'bloom', name: 'Bloom', type: 'ROOM', zone: 'ROOMS', seats: 6, state: 'FREE', detail: 'Free all morning', sensor: sensor('room-sensor-bloom', '10:15', 83, -94) },
-  desk('D-101', 'A', 'OCCUPIED', { booking: { user: 'Paul B.', time: '09:00–17:00', checkIn: 'Sensor at 09:02' }, sensor: sensor('desk-sensor-101', '10:16') }),
+  desk('D-101', 'A', 'OCCUPIED', { booking: { user: 'Paul B.', time: '09:00-17:00', checkIn: 'Sensor at 09:02' }, sensor: sensor('desk-sensor-101', '10:16') }),
   desk('D-102', 'A', 'FREE', { sensor: sensor('desk-sensor-102', '10:12') }),
   desk('D-103', 'A', 'FREE', { sensor: sensor('desk-sensor-103', '10:18') }),
-  desk('D-104', 'A', 'OCCUPIED', { booking: { user: 'Zoé H.', time: '08:45–12:30', checkIn: 'Sensor at 08:49' }, sensor: sensor('desk-sensor-104', '10:19') }),
+  desk('D-104', 'A', 'OCCUPIED', { booking: { user: 'Zoé H.', time: '08:45-12:30', checkIn: 'Sensor at 08:49' }, sensor: sensor('desk-sensor-104', '10:19') }),
   desk('D-105', 'A', 'FREE', { sensor: sensor('desk-sensor-105', '10:14') }),
-  desk('D-106', 'A', 'BOOKED', { detail: 'Booked from 13:00', booking: { user: 'Adam F.', time: '13:00–17:00', checkIn: 'Not yet' }, sensor: sensor('desk-sensor-106', '10:11') }),
+  desk('D-106', 'A', 'BOOKED', { detail: 'Booked from 13:00', booking: { user: 'Adam F.', time: '13:00-17:00', checkIn: 'Not yet' }, sensor: sensor('desk-sensor-106', '10:11') }),
   desk('D-107', 'A', 'FREE', { sensor: sensor('desk-sensor-107', '10:17') }),
   desk('D-108', 'A', 'FREE', { sensor: sensor('desk-sensor-108', '10:13', 14), detail: 'Sensor battery low' }),
 ]
 
 const floor2: Space[] = [
-  { id: 'cobalt', name: 'Cobalt', type: 'ROOM', zone: 'ROOMS', seats: 4, state: 'OCCUPIED', detail: 'In use until 10:45', booking: { user: 'Eva R.', time: '10:00–10:45', checkIn: 'Sensor at 10:01' }, sensor: sensor('room-sensor-cobalt', '10:19', 72, -99) },
+  { id: 'cobalt', name: 'Cobalt', type: 'ROOM', zone: 'ROOMS', seats: 4, state: 'OCCUPIED', detail: 'In use until 10:45', booking: { user: 'Eva R.', time: '10:00-10:45', checkIn: 'Sensor at 10:01' }, sensor: sensor('room-sensor-cobalt', '10:19', 72, -99) },
   { id: 'dune', name: 'Dune', type: 'ROOM', zone: 'ROOMS', seats: 4, state: 'FREE', detail: 'Free until 14:00', sensor: sensor('room-sensor-dune', '10:16', 88, -91) },
-  { id: 'ember', name: 'Ember', type: 'ROOM', zone: 'ROOMS', seats: 8, state: 'NO_SHOW', detail: 'Releases at 10:30 if nobody arrives', booking: { user: 'Victor J.', time: '10:15–11:15', checkIn: 'Waiting (no presence yet)' }, sensor: sensor('room-sensor-ember', '10:18', 80, -95) },
-  desk('D-201', 'A', 'OCCUPIED', { booking: { user: 'Lina Z.', time: '09:00–18:00', checkIn: 'Sensor at 09:05' }, sensor: sensor('desk-sensor-201', '10:18') }),
-  desk('D-202', 'A', 'OCCUPIED', { booking: { user: 'Noah W.', time: '09:30–16:00', checkIn: 'Sensor at 09:34' }, sensor: sensor('desk-sensor-202', '10:15') }),
+  { id: 'ember', name: 'Ember', type: 'ROOM', zone: 'ROOMS', seats: 8, state: 'NO_SHOW', detail: 'Releases at 10:30 if nobody arrives', booking: { user: 'Victor J.', time: '10:15-11:15', checkIn: 'Waiting (no presence yet)' }, sensor: sensor('room-sensor-ember', '10:18', 80, -95) },
+  desk('D-201', 'A', 'OCCUPIED', { booking: { user: 'Lina Z.', time: '09:00-18:00', checkIn: 'Sensor at 09:05' }, sensor: sensor('desk-sensor-201', '10:18') }),
+  desk('D-202', 'A', 'OCCUPIED', { booking: { user: 'Noah W.', time: '09:30-16:00', checkIn: 'Sensor at 09:34' }, sensor: sensor('desk-sensor-202', '10:15') }),
   desk('D-203', 'A', 'FREE', { sensor: sensor('desk-sensor-203', '10:12') }),
-  desk('D-204', 'A', 'BOOKED', { detail: 'Booked from 11:30', booking: { user: 'Alice Q.', time: '11:30–16:00', checkIn: 'Not yet' }, sensor: sensor('desk-sensor-204', '10:17') }),
+  desk('D-204', 'A', 'BOOKED', { detail: 'Booked from 11:30', booking: { user: 'Alice Q.', time: '11:30-16:00', checkIn: 'Not yet' }, sensor: sensor('desk-sensor-204', '10:17') }),
   desk('D-205', 'A', 'FREE', { sensor: sensor('desk-sensor-205', '10:14') }),
-  desk('D-206', 'A', 'OCCUPIED', { booking: { user: 'Ethan M.', time: '08:30–17:00', checkIn: 'Sensor at 08:33' }, sensor: sensor('desk-sensor-206', '10:19') }),
+  desk('D-206', 'A', 'OCCUPIED', { booking: { user: 'Ethan M.', time: '08:30-17:00', checkIn: 'Sensor at 08:33' }, sensor: sensor('desk-sensor-206', '10:19') }),
   desk('D-207', 'A', 'UNAVAILABLE', { detail: 'Cannot be booked today', unavailable: { reason: 'Maintenance', period: 'All day', note: 'Desk being moved for new power sockets' }, sensor: sensor('desk-sensor-207', '10:10') }),
   desk('D-208', 'A', 'FREE', { sensor: sensor('desk-sensor-208', '10:16') }),
-  desk('D-209', 'B', 'OCCUPIED', { booking: { user: 'Rose K.', time: '09:00–13:00', checkIn: 'QR at 09:10' } }),
+  desk('D-209', 'B', 'OCCUPIED', { booking: { user: 'Rose K.', time: '09:00-13:00', checkIn: 'QR at 09:10' } }),
   desk('D-210', 'B', 'FREE'),
   desk('D-211', 'B', 'FREE'),
-  desk('D-212', 'B', 'BOOKED', { detail: 'Booked from 14:00', booking: { user: 'Jules P.', time: '14:00–18:00', checkIn: 'Not yet' } }),
+  desk('D-212', 'B', 'BOOKED', { detail: 'Booked from 14:00', booking: { user: 'Jules P.', time: '14:00-18:00', checkIn: 'Not yet' } }),
 ]
 
 export interface Floor {

@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import type { Floor } from '../data/sample-data'
+import type { Floor } from '../../shared/data/floors'
 
 interface Props {
   floors: Floor[]

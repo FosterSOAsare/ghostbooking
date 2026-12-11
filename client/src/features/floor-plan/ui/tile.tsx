@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
-import type { Space } from '../data/sample-data'
-import { stateStyles } from '../data/states'
+import type { Space } from '../../shared/data/floors'
+import { stateStyles } from '../../shared/data/states'
 
 interface Props {
   space: Space
@@ -12,6 +12,26 @@ interface Props {
 const appear = {
   hidden: { opacity: 0, scale: 0.8, y: 8 },
   show: { opacity: 1, scale: 1, y: 0, transition: { type: 'spring' as const, stiffness: 400, damping: 26 } },
+}
+
+/** A meeting table with one chair per seat, split across both sides. */
+function Seats({ seats }: { seats: number }) {
+  const top = Math.ceil(seats / 2)
+  const bottom = Math.floor(seats / 2)
+  const row = (n: number) => (
+    <span className="flex justify-center gap-1">
+      {Array.from({ length: n }, (_, i) => (
+        <span key={i} className="h-1.5 w-2 rounded-sm bg-current opacity-40" />
+      ))}
+    </span>
+  )
+  return (
+    <span aria-hidden="true" className="flex flex-col items-center gap-0.5">
+      {row(top)}
+      <span className="h-3 rounded-sm border border-current opacity-50" style={{ width: top * 12 + 4 }} />
+      {row(bottom)}
+    </span>
+  )
 }
 
 export function Tile({ space, selected, onSelect }: Props) {
@@ -35,7 +55,18 @@ export function Tile({ space, selected, onSelect }: Props) {
         {!space.sensor && (
           <span className="border border-current px-0.5 text-[8px] font-bold tracking-widest opacity-60">QR</span>
         )}
+        {isRoom && (
+          <span className="flex items-center gap-1 whitespace-nowrap text-xs font-semibold">
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" strokeLinecap="round" />
+            </svg>
+            {space.seats} seats
+          </span>
+        )}
       </span>
+
+      {isRoom && space.seats && <Seats seats={space.seats} />}
 
       <span className="flex items-center gap-1">
         {(space.state === 'NO_SHOW' || space.state === 'UNKNOWN') && (
@@ -44,7 +75,6 @@ export function Tile({ space, selected, onSelect }: Props) {
           </span>
         )}
         <span className="truncate text-[9px] font-bold uppercase tracking-wider">{style.label}</span>
-        {isRoom && <span className="ml-auto text-[11px] opacity-70">{space.seats} seats</span>}
       </span>
     </motion.button>
   )

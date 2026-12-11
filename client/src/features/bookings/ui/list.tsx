@@ -1,4 +1,4 @@
-import { sampleBookings } from '../data/sample-data'
+import { sampleBookings } from '../../shared/data/bookings'
 import { BookingItem } from './item'
 
 export function BookingList() {

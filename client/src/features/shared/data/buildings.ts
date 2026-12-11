@@ -1,4 +1,4 @@
-import { floors as euralilleFloors, type Floor, type Space } from './sample-data'
+import { floors as euralilleFloors, type Floor, type Space } from './floors'
 
 // Sample buildings until the locations API exists.
 
@@ -32,11 +32,11 @@ function desk(id: string, zone: string, code: Code, hasSensor: boolean, i: numbe
   }
   switch (code) {
     case 'O':
-      return { ...base, state: 'OCCUPIED', booking: { user, time: '09:00–17:00', checkIn: hasSensor ? 'Sensor at 09:05' : 'QR at 09:05' } }
+      return { ...base, state: 'OCCUPIED', booking: { user, time: '09:00-17:00', checkIn: hasSensor ? 'Sensor at 09:05' : 'QR at 09:05' } }
     case 'B':
-      return { ...base, state: 'BOOKED', detail: 'Booked from 11:00', booking: { user, time: '11:00–15:00', checkIn: 'Not yet' } }
+      return { ...base, state: 'BOOKED', detail: 'Booked from 11:00', booking: { user, time: '11:00-15:00', checkIn: 'Not yet' } }
     case 'N':
-      return { ...base, state: 'NO_SHOW', detail: 'Releases at 10:25 if nobody arrives', booking: { user, time: '10:10–13:00', checkIn: 'Waiting' } }
+      return { ...base, state: 'NO_SHOW', detail: 'Releases at 10:25 if nobody arrives', booking: { user, time: '10:10-13:00', checkIn: 'Waiting' } }
     case 'X':
       return { ...base, state: 'UNAVAILABLE', detail: 'Cannot be booked today', unavailable: { reason: 'Maintenance', period: 'All day', note: 'Scheduled deep clean' } }
     case 'U':
@@ -73,9 +73,9 @@ function room(id: string, name: string, seats: number, state: Space['state']): S
     detail: roomDetail[state],
     sensor: { deviceId: `room-sensor-${id}`, lastSeen: state === 'UNKNOWN' ? '09:45' : '10:17', battery: 85, rssi: -92 },
     ...((state === 'OCCUPIED' || state === 'NO_SHOW') && {
-      booking: { user: 'Team meeting', time: '10:00–11:00', checkIn: state === 'OCCUPIED' ? 'Sensor at 10:02' : 'Waiting' },
+      booking: { user: 'Team meeting', time: '10:00-11:00', checkIn: state === 'OCCUPIED' ? 'Sensor at 10:02' : 'Waiting' },
     }),
-    ...(state === 'BOOKED' && { booking: { user: 'Project review', time: '11:00–12:00', checkIn: 'Not yet' } }),
+    ...(state === 'BOOKED' && { booking: { user: 'Project review', time: '11:00-12:00', checkIn: 'Not yet' } }),
     ...(state === 'UNAVAILABLE' && {
       unavailable: { reason: 'Maintenance' as const, period: 'Until 14:00', note: 'Screen being replaced' },
     }),

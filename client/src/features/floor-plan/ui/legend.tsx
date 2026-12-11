@@ -1,4 +1,4 @@
-import { stateStyles, type SpaceState } from '../data/states'
+import { stateStyles, type SpaceState } from '../../shared/data/states'
 
 const order: SpaceState[] = ['FREE', 'BOOKED', 'OCCUPIED', 'NO_SHOW', 'UNKNOWN', 'UNAVAILABLE']
 

@@ -1,15 +1,16 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect } from 'react'
-import type { Space } from '../data/sample-data'
+import type { Space } from '../../shared/data/floors'
 import { Details } from './details'
 
 interface Props {
   space: Space | null
   onClose: () => void
+  onBook: (space: Space) => void
 }
 
 /** Slides the space details in from the right. Escape or a click outside closes it. */
-export function Drawer({ space, onClose }: Props) {
+export function Drawer({ space, onClose, onBook }: Props) {
   useEffect(() => {
     if (!space) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -47,7 +48,7 @@ export function Drawer({ space, onClose }: Props) {
             >
               Close ✕
             </button>
-            <Details space={space} />
+            <Details space={space} onBook={() => onBook(space)} />
           </motion.div>
         </>
       )}
