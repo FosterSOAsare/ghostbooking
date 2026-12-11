@@ -1,6 +1,6 @@
 import { stateStyles, type SpaceState } from '../../shared/data/states'
 
-const order: SpaceState[] = ['FREE', 'BOOKED', 'OCCUPIED', 'NO_SHOW', 'UNKNOWN', 'UNAVAILABLE']
+const order: SpaceState[] = ['AVAILABLE', 'BOOKED', 'CHECKED_IN']
 
 export function Legend({ counts }: { counts: Record<SpaceState, number> }) {
   return (

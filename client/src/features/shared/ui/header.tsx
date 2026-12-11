@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router'
+import type { User } from '../../auth/ui/modal'
 
 type ServerStatus = 'checking' | 'up' | 'down'
 
@@ -13,7 +14,13 @@ const links = [
   { to: '/bookings', label: 'Bookings' },
 ]
 
-export function Header({ status }: { status: ServerStatus }) {
+interface Props {
+  status: ServerStatus
+  user: User | null
+  onSignIn: () => void
+}
+
+export function Header({ status, user, onSignIn }: Props) {
   return (
     <header className="border-b border-gray-100 bg-white">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6">
@@ -46,16 +53,25 @@ export function Header({ status }: { status: ServerStatus }) {
             Server {status}
           </span>
 
-          {/* Signed-out state: people sign in before they can book */}
-          <button type="button" className="group flex items-center gap-2.5 border-l border-gray-200 pl-6">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-300 text-gray-500 transition-colors group-hover:border-primary group-hover:text-primary">
-              <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden="true">
-                <circle cx="12" cy="8" r="4" />
-                <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" strokeLinecap="round" />
-              </svg>
+          {/* People sign in before they can book, so everyone knows who booked what */}
+          {user ? (
+            <span className="flex items-center gap-2.5 border-l border-gray-200 pl-6">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-bold uppercase text-white">
+                {user.username.charAt(0)}
+              </span>
+              <span className="text-sm font-semibold text-gray-900">{user.username}</span>
             </span>
-            <span className="eyebrow text-gray-700 transition-colors group-hover:text-primary">Sign in</span>
-          </button>
+          ) : (
+            <button type="button" onClick={onSignIn} className="group flex items-center gap-2.5 border-l border-gray-200 pl-6">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-300 text-gray-500 transition-colors group-hover:border-primary group-hover:text-primary">
+                <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden="true">
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" strokeLinecap="round" />
+                </svg>
+              </span>
+              <span className="eyebrow text-gray-700 transition-colors group-hover:text-primary">Sign in</span>
+            </button>
+          )}
         </div>
       </div>
     </header>

@@ -1,0 +1,92 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm } from 'react-hook-form'
+import { z } from 'zod'
+import type { User } from './modal'
+
+const schema = z.object({
+  username: z.string().trim().min(1, 'Username is required.').min(3, 'At least 3 characters.'),
+  email: z.string().trim().min(1, 'Email is required.').pipe(z.email('Enter a valid email.')),
+  password: z.string().min(1, 'Password is required.').min(8, 'At least 8 characters.'),
+})
+
+const inputClass = 'w-full border bg-white px-4 py-3 text-sm text-gray-900 focus:outline-none'
+const inputState = (invalid: boolean) =>
+  invalid ? 'border-primary focus:border-primary' : 'border-gray-200 focus:border-primary'
+const labelClass = 'eyebrow mb-2 block text-gray-400'
+
+export function RegisterForm({ onSignedIn, onLogin }: { onSignedIn: (user: User) => void; onLogin: () => void }) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm({ resolver: zodResolver(schema), defaultValues: { username: '', email: '', password: '' } })
+
+  return (
+    // No server yet: the account is not saved anywhere.
+    <form
+      noValidate
+      className="mt-8 space-y-5"
+      onSubmit={handleSubmit(({ username, email }) => onSignedIn({ username, email }))}
+    >
+      <div>
+        <label htmlFor="register-username" className={labelClass}>
+          Username
+        </label>
+        <input
+          id="register-username"
+          autoComplete="username"
+          aria-invalid={!!errors.username}
+          {...register('username')}
+          className={`${inputClass} ${inputState(!!errors.username)}`}
+        />
+        {errors.username && <p className="mt-2 text-sm text-primary">{errors.username.message}</p>}
+      </div>
+      <div>
+        <label htmlFor="register-email" className={labelClass}>
+          Email
+        </label>
+        <input
+          id="register-email"
+          type="email"
+          autoComplete="email"
+          placeholder="lea.martin@company.com"
+          aria-invalid={!!errors.email}
+          {...register('email')}
+          className={`${inputClass} ${inputState(!!errors.email)}`}
+        />
+        {errors.email && <p className="mt-2 text-sm text-primary">{errors.email.message}</p>}
+      </div>
+      <div>
+        <label htmlFor="register-password" className={labelClass}>
+          Password
+        </label>
+        <input
+          id="register-password"
+          type="password"
+          autoComplete="new-password"
+          aria-invalid={!!errors.password}
+          {...register('password')}
+          className={`${inputClass} ${inputState(!!errors.password)}`}
+        />
+        {errors.password ? (
+          <p className="mt-2 text-sm text-primary">{errors.password.message}</p>
+        ) : (
+          <p className="mt-2 text-xs text-gray-500">At least 8 characters.</p>
+        )}
+      </div>
+
+      <button
+        type="submit"
+        className="w-full bg-primary px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:bg-black"
+      >
+        Create account
+      </button>
+      <p className="text-center text-sm text-gray-500">
+        Already have an account?{' '}
+        <button type="button" onClick={onLogin} className="font-semibold text-primary hover:underline">
+          Sign in
+        </button>
+      </p>
+    </form>
+  )
+}

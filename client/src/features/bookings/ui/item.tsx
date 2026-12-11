@@ -1,7 +1,8 @@
 import type { Booking } from '../../shared/data/bookings'
 import { statusBadge } from '../../shared/data/statuses'
 
-export function BookingItem({ time, space, location, user, status, note }: Booking) {
+/** One booking. `actions` shows check in, cancel and check out: only for the person who booked it. */
+export function BookingItem({ time, space, location, user, status, note, actions }: Booking & { actions: boolean }) {
   const badge = statusBadge[status]
 
   return (
@@ -21,23 +22,25 @@ export function BookingItem({ time, space, location, user, status, note }: Booki
 
       <span className={`eyebrow self-start px-3 py-1.5 md:self-center ${badge.className}`}>{badge.label}</span>
 
-      <div className="flex gap-2">
-        {status === 'BOOKED' && (
-          <>
-            <button className="bg-charcoal px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-white hover:bg-black">
-              Check in
-            </button>
+      {actions && (
+        <div className="flex gap-2">
+          {status === 'BOOKED' && (
+            <>
+              <button className="bg-charcoal px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-white hover:bg-black">
+                Check in
+              </button>
+              <button className="border border-gray-300 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-gray-700 hover:border-primary hover:text-primary">
+                Cancel
+              </button>
+            </>
+          )}
+          {status === 'CHECKED_IN' && (
             <button className="border border-gray-300 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-gray-700 hover:border-primary hover:text-primary">
-              Cancel
+              Check out
             </button>
-          </>
-        )}
-        {status === 'CHECKED_IN' && (
-          <button className="border border-gray-300 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-gray-700 hover:border-primary hover:text-primary">
-            Check out
-          </button>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </li>
   )
 }

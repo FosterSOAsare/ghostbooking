@@ -1,8 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
+import { spaceOptions } from '../../shared/data/bookings'
 import { defaultEnd, defaultStart, durations, timeSlots } from '../../shared/data/time-slots'
 
 export interface BookableSpace {
+  id: string
   name: string
   type: 'DESK' | 'ROOM'
   seats?: number
@@ -13,7 +15,12 @@ export interface BookableSpace {
 }
 
 interface Props {
+  open: boolean
+  /** The space being booked; null until one is picked in the modal. */
   space: BookableSpace | null
+  onSpaceChange: (id: string) => void
+  /** Called when the booking is confirmed, with the chosen time. */
+  onConfirm: (time: { start: string; end: string }) => void
   onClose: () => void
 }
 
@@ -47,17 +54,17 @@ function firstFree(taken: string[]): [string, string] {
 }
 
 /** Books a desk or room. Design only for now: confirming shows the result but saves nothing. */
-export function BookingModal({ space, onClose }: Props) {
+export function BookingModal({ open, space, onSpaceChange, onConfirm, onClose }: Props) {
   useEffect(() => {
-    if (!space) return
+    if (!open) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [space, onClose])
+  }, [open, onClose])
 
   return (
     <AnimatePresence>
-      {space && (
+      {open && (
         <motion.div
           key="booking-modal"
           className="fixed inset-0 z-[60] flex items-center justify-center p-4"
@@ -77,8 +84,12 @@ export function BookingModal({ space, onClose }: Props) {
             transition={{ type: 'spring', stiffness: 360, damping: 30 }}
           >
             <span className="absolute left-0 top-0 h-1 w-full bg-primary" />
-            {/* Keyed by name so the form resets when another space is booked */}
-            <Content key={space.name} space={space} onClose={onClose} />
+            {space ? (
+              // Keyed by id so the form resets when another space is picked
+              <Content key={space.id} space={space} onSpaceChange={onSpaceChange} onConfirm={onConfirm} onClose={onClose} />
+            ) : (
+              <Picker onSpaceChange={onSpaceChange} onClose={onClose} />
+            )}
           </motion.div>
         </motion.div>
       )}
@@ -86,7 +97,65 @@ export function BookingModal({ space, onClose }: Props) {
   )
 }
 
-function Content({ space, onClose }: { space: BookableSpace; onClose: () => void }) {
+/** Every desk and room, grouped by building and floor. Unavailable ones can't be picked. */
+function SpaceSelect({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+  return (
+    <div>
+      <label htmlFor="booking-space" className={labelClass}>
+        Space
+      </label>
+      <select id="booking-space" value={value} onChange={(e) => onChange(e.target.value)} className={inputClass}>
+        <option value="" disabled>
+          Choose a desk or room
+        </option>
+        {spaceOptions.map((group) => (
+          <optgroup key={group.group} label={group.group}>
+            {group.options.map((option) => (
+              <option key={option.value} value={option.value} disabled={option.disabled}>
+                {option.label}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+    </div>
+  )
+}
+
+/** Opened from "New booking": pick a space first, then the full form appears. */
+function Picker({ onSpaceChange, onClose }: { onSpaceChange: (id: string) => void; onClose: () => void }) {
+  return (
+    <div className="p-8 md:p-10">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="eyebrow text-gray-500">New booking · Today</p>
+          <h2 id="booking-title" className="mt-2 text-3xl">
+            Choose a space
+          </h2>
+          <p className="mt-2 text-sm text-gray-600">Pick a desk or room to see when it is free today.</p>
+        </div>
+        <button type="button" onClick={onClose} className="eyebrow text-gray-400 hover:text-primary" aria-label="Close">
+          ✕
+        </button>
+      </div>
+      <div className="mt-8">
+        <SpaceSelect value="" onChange={onSpaceChange} />
+      </div>
+    </div>
+  )
+}
+
+function Content({
+  space,
+  onSpaceChange,
+  onConfirm,
+  onClose,
+}: {
+  space: BookableSpace
+  onSpaceChange: (id: string) => void
+  onConfirm: Props['onConfirm']
+  onClose: () => void
+}) {
   const [start, setStart] = useState(() => firstFree(space.taken)[0])
   const [end, setEnd] = useState(() => firstFree(space.taken)[1])
   const [people, setPeople] = useState(space.seats ? Math.min(2, space.seats) : 1)
@@ -147,7 +216,9 @@ function Content({ space, onClose }: { space: BookableSpace; onClose: () => void
       className="p-8 md:p-10"
       onSubmit={(e) => {
         e.preventDefault()
-        if (canBook) setBooked(true)
+        if (!canBook) return
+        onConfirm({ start, end })
+        setBooked(true)
       }}
     >
       <div className="flex items-start justify-between gap-4">
@@ -175,6 +246,7 @@ function Content({ space, onClose }: { space: BookableSpace; onClose: () => void
       </div>
 
       <div className="mt-8 space-y-5">
+        <SpaceSelect value={space.id} onChange={onSpaceChange} />
         <DayBar taken={space.taken} start={toMinutes(start)} end={toMinutes(end)} clashing={!!taken} />
 
         <div className="grid grid-cols-2 gap-4">

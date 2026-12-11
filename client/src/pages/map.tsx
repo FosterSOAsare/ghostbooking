@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { buildings } from '../features/shared/data/buildings'
 import type { Space } from '../features/shared/data/floors'
+import { stateOf } from '../features/shared/data/availability'
 import type { SpaceState } from '../features/shared/data/states'
 import { Drawer } from '../features/floor-plan/ui/drawer'
 import { Legend } from '../features/floor-plan/ui/legend'
@@ -12,8 +13,8 @@ import { Tower } from '../features/floor-plan/ui/tower'
 
 function countStates(spaces: Space[]) {
   return spaces.reduce(
-    (acc, s) => ({ ...acc, [s.state]: acc[s.state] + 1 }),
-    { FREE: 0, BOOKED: 0, OCCUPIED: 0, NO_SHOW: 0, UNKNOWN: 0, UNAVAILABLE: 0 } as Record<SpaceState, number>,
+    (acc, s) => ({ ...acc, [stateOf(s)]: acc[stateOf(s)] + 1 }),
+    { AVAILABLE: 0, BOOKED: 0, CHECKED_IN: 0 } as Record<SpaceState, number>,
   )
 }
 

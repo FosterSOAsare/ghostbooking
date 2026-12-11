@@ -1,4 +1,5 @@
 import { motion } from 'motion/react'
+import { stateOf } from '../../shared/data/availability'
 import type { Floor } from '../../shared/data/floors'
 
 interface Props {
@@ -25,7 +26,7 @@ export function Tower({ floors, selectedId, onSelect }: Props) {
         {/* Floors appear from the ground up */}
         {topDown.map((floor, i) => {
           const selected = floor.id === selectedId
-          const free = floor.spaces.filter((s) => s.state === 'FREE').length
+          const available = floor.spaces.filter((s) => stateOf(s) === 'AVAILABLE').length
           const rooms = floor.spaces.filter((s) => s.type === 'ROOM').length
           const desks = floor.spaces.length - rooms
 
@@ -51,7 +52,7 @@ export function Tower({ floors, selectedId, onSelect }: Props) {
                   {floor.name}
                 </span>
                 <span className="text-xs text-gray-500">
-                  <span className="font-semibold text-gray-900">{free}</span> free
+                  <span className="font-semibold text-gray-900">{available}</span> available
                 </span>
               </span>
               <span className="eyebrow mt-1 block text-gray-400">
