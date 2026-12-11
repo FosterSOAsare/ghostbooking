@@ -1,9 +1,10 @@
-import { currentBooking, isCheckedIn, nextChange, now } from './availability'
-import { buildings, findSpace } from './buildings'
+import { currentBooking, isCheckedIn, nextChange } from './availability'
+import { buildings } from './buildings'
 import type { Space } from './floors'
 import type { BookingStatus } from './statuses'
 
-// Bookings come from the same sample data as the map: every booking on every space today.
+// Bookings come from the same data as the map: every booking on every space today. Read them with
+// todaysBookings() on each render, as bookings can change (see store.ts).
 
 export interface Booking {
   id: string
@@ -34,32 +35,32 @@ function checkInNote(time: string, started: boolean) {
 
 const spaceLabel = (s: Space) => (s.type === 'ROOM' ? `Room ${s.name}` : `Desk ${s.name}`)
 
-const current: Booking[] = buildings.flatMap((building) =>
-  building.floors.flatMap((floor) =>
-    floor.spaces.flatMap((space) =>
-      (space.bookings ?? []).map((booking) => {
-        const checkedIn = isCheckedIn(booking)
-        const isNow = currentBooking(space) === booking
-        // Bookings happening now also say when the space is free again, e.g. "Free from 13:00".
-        const free = isNow ? ` · ${nextChange(space)}` : ''
-        return {
-          id: `${space.id}-${booking.time}`,
-          spaceId: space.id,
-          space: spaceLabel(space),
-          location: `${building.name} · ${floor.name}`,
-          time: booking.time,
-          user: booking.user,
-          status: checkedIn ? 'CHECKED_IN' : 'BOOKED',
-          current: isNow,
-          note: (checkedIn ? `Checked in by ${booking.checkIn.replace('Sensor', 'sensor')}` : checkInNote(booking.time, isNow)) + free,
-        } satisfies Booking
-      }),
-    ),
-  ),
-)
-
 /** All of today's bookings, earliest first. */
-export const bookings: Booking[] = [...current].sort((a, b) => a.time.localeCompare(b.time))
+export function todaysBookings(): Booking[] {
+  return buildings.flatMap((building) =>
+    building.floors.flatMap((floor) =>
+      floor.spaces.flatMap((space) =>
+        (space.bookings ?? []).map((booking) => {
+          const checkedIn = isCheckedIn(booking)
+          const isNow = currentBooking(space) === booking
+          // Bookings happening now also say when the space is free again, e.g. "Free from 13:00".
+          const free = isNow ? ` · ${nextChange(space)}` : ''
+          return {
+            id: `${space.id}-${booking.time}`,
+            spaceId: space.id,
+            space: spaceLabel(space),
+            location: `${building.name} · ${floor.name}`,
+            time: booking.time,
+            user: booking.user,
+            status: checkedIn ? 'CHECKED_IN' : 'BOOKED',
+            current: isNow,
+            note: (checkedIn ? `Checked in by ${booking.checkIn.replace('Sensor', 'sensor')}` : checkInNote(booking.time, isNow)) + free,
+          } satisfies Booking
+        }),
+      ),
+    ),
+  ).sort((a, b) => a.time.localeCompare(b.time))
+}
 
 /** Every space on the site for the booking form, grouped by building and floor. */
 export const spaceOptions: { group: string; options: { value: string; label: string; disabled?: boolean }[] }[] =
@@ -72,22 +73,3 @@ export const spaceOptions: { group: string; options: { value: string; label: str
       }),
     })),
   )
-
-/** A booking made in the booking modal, shaped like the sample ones. Not saved anywhere yet. */
-export function makeBooking(spaceId: string, time: string, user: string): Booking | null {
-  const found = findSpace(spaceId)
-  if (!found) return null
-  const [from, to] = time.split('-')
-  const current = from <= now && now < to
-  return {
-    id: `${spaceId}-${time}-${user}`,
-    spaceId,
-    space: spaceLabel(found.space),
-    location: `${found.building.name} · ${found.floor.name}`,
-    time,
-    user,
-    status: 'BOOKED',
-    current,
-    note: checkInNote(time, current),
-  }
-}

@@ -23,13 +23,15 @@ interface Props {
   bookings: Booking[]
   user: User | null
   onSignIn: () => void
+  /** Show the All bookings / Your bookings switch. Off on the admin page, which only shows everyone's. */
+  showWhose?: boolean
 }
 
 /** Today's bookings, filtered by ?status= and ?mine=true so a refresh or a shared link keeps the view. */
-export function BookingList({ bookings, user, onSignIn }: Props) {
+export function BookingList({ bookings, user, onSignIn, showWhose = true }: Props) {
   const [searchParams, setSearchParams] = useSearchParams()
   const filter = filters.find((f) => f.value === searchParams.get('status')) ?? filters[0]
-  const mine = searchParams.get('mine') === 'true'
+  const mine = showWhose && searchParams.get('mine') === 'true'
 
   const setParam = (key: string, value: string | null) =>
     setSearchParams(
@@ -68,26 +70,28 @@ export function BookingList({ bookings, user, onSignIn }: Props) {
         </div>
 
         {/* Whose bookings: everyone's, or only the signed-in person's (?mine=true) */}
-        <div className="flex" role="group" aria-label="Whose bookings">
-          {[
-            { value: false, label: 'All bookings', count: bookings.length },
-            { value: true, label: 'Your bookings', count: user ? yours.length : null },
-          ].map((option, i) => {
-            const active = option.value === mine
-            return (
-              <button
-                key={option.label}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setParam('mine', option.value ? 'true' : null)}
-                className={`${chip(active)} ${i > 0 ? '-ml-px' : ''} ${active ? 'relative z-10' : ''}`}
-              >
-                {option.label}
-                {option.count !== null && <span className={countClass(active)}>{option.count}</span>}
-              </button>
-            )
-          })}
-        </div>
+        {showWhose && (
+          <div className="flex" role="group" aria-label="Whose bookings">
+            {[
+              { value: false, label: 'All bookings', count: bookings.length },
+              { value: true, label: 'Your bookings', count: user ? yours.length : null },
+            ].map((option, i) => {
+              const active = option.value === mine
+              return (
+                <button
+                  key={option.label}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setParam('mine', option.value ? 'true' : null)}
+                  className={`${chip(active)} ${i > 0 ? '-ml-px' : ''} ${active ? 'relative z-10' : ''}`}
+                >
+                  {option.label}
+                  {option.count !== null && <span className={countClass(active)}>{option.count}</span>}
+                </button>
+              )
+            })}
+          </div>
+        )}
       </div>
 
       {shown.length > 0 ? (

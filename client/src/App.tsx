@@ -1,9 +1,15 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { AuthModal, type User } from './features/auth/ui/modal'
-import type { Booking } from './features/shared/data/bookings'
+import { getVersion, subscribe } from './features/shared/data/store'
 import { Header } from './features/shared/ui/header'
+import { AdminBookings } from './pages/admin/bookings'
+import { AdminBuildings } from './pages/admin/buildings'
+import { AdminLayout } from './pages/admin/layout'
+import { AdminMetrics } from './pages/admin/metrics'
+import { AdminSensors } from './pages/admin/sensors'
 import { Bookings } from './pages/bookings'
+import { CheckIn } from './pages/check-in'
 import { MapPage } from './pages/map'
 
 function App() {
@@ -11,8 +17,8 @@ function App() {
   // Signed-in person, kept in memory until accounts exist on the server: a refresh signs out.
   const [user, setUser] = useState<User | null>(null)
   const [signInOpen, setSignInOpen] = useState(false)
-  // Bookings made in this session, until the server saves them: a refresh loses them too.
-  const [added, setAdded] = useState<Booking[]>([])
+  // Re-render whenever a booking is made, checked in or ended (see store.ts). A refresh loses those changes.
+  useSyncExternalStore(subscribe, getVersion)
   const closeSignIn = useCallback(() => setSignInOpen(false), [])
 
   useEffect(() => {
@@ -32,10 +38,19 @@ function App() {
               user={user}
               onSignedIn={setUser}
               onSignIn={() => setSignInOpen(true)}
-              added={added}
-              onBooked={(booking) => setAdded((list) => [...list, booking])}
             />
           } />
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<AdminMetrics />} />
+          <Route path="bookings" element={<AdminBookings />} />
+          <Route path="buildings" element={<AdminBuildings />} />
+          <Route path="sensors" element={<AdminSensors />} />
+        </Route>
+        {/* The QR code on each desk and room links here */}
+        <Route
+          path="/check-in/:spaceId"
+          element={<CheckIn user={user} onSignIn={() => setSignInOpen(true)} />}
+        />
       </Routes>
       <AuthModal
         open={signInOpen}

@@ -3,19 +3,17 @@ import { useSearchParams } from 'react-router'
 import { AuthModal, type User } from '../features/auth/ui/modal'
 import { BookingList } from '../features/bookings/ui/list'
 import { BookingModal, type BookableSpace } from '../features/bookings/ui/modal'
-import { bookings, makeBooking, type Booking } from '../features/shared/data/bookings'
+import { todaysBookings } from '../features/shared/data/bookings'
 import { findSpace } from '../features/shared/data/buildings'
+import { addBooking } from '../features/shared/data/store'
 
 interface Props {
   user: User | null
   onSignedIn: (user: User) => void
   onSignIn: () => void
-  /** Bookings made in this session. */
-  added: Booking[]
-  onBooked: (booking: Booking) => void
 }
 
-export function Bookings({ user, onSignedIn, onSignIn, added, onBooked }: Props) {
+export function Bookings({ user, onSignedIn, onSignIn }: Props) {
   // ?space=D-04 opens the booking modal for that space (the map's "Book this space" links here).
   // An empty ?space= is "New booking": the modal opens and asks for a space first.
   const [searchParams, setSearchParams] = useSearchParams()
@@ -29,10 +27,7 @@ export function Bookings({ user, onSignedIn, onSignIn, added, onBooked }: Props)
           type: found.space.type,
           seats: found.space.seats,
           location: `${found.building.name} · ${found.floor.name}`,
-          taken: [
-            ...(found.space.bookings ?? []).map((b) => b.time),
-            ...added.filter((b) => b.spaceId === found.space.id).map((b) => b.time),
-          ],
+          taken: (found.space.bookings ?? []).map((b) => b.time),
         }
       : null
 
@@ -77,7 +72,7 @@ export function Bookings({ user, onSignedIn, onSignIn, added, onBooked }: Props)
 
       <div className="mt-10">
         <BookingList
-          bookings={[...bookings, ...added].sort((a, b) => a.time.localeCompare(b.time))}
+          bookings={todaysBookings()}
           user={user}
           onSignIn={onSignIn}
         />
@@ -99,8 +94,7 @@ export function Bookings({ user, onSignedIn, onSignIn, added, onBooked }: Props)
         space={toBook}
         onSpaceChange={pickSpace}
         onConfirm={({ start, end }) => {
-          const booking = toBook && user && makeBooking(toBook.id, `${start}-${end}`, user.username)
-          if (booking) onBooked(booking)
+          if (toBook && user) addBooking(toBook.id, `${start}-${end}`, user.username)
         }}
         onClose={closeModal}
       />
