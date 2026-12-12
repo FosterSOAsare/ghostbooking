@@ -1,5 +1,6 @@
 package dev.ghostbooking.server.auth.service;
 
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -35,25 +36,34 @@ public class AuthService {
 		this.dummyHash = passwordEncoder.encode("not-a-real-password");
 	}
 
-	/** New accounts are always USER; admins are created in the database. */
+	/**
+	 * New accounts are always USER; admins are created in the database. Taken usernames and emails are caught by
+	 * the UNIQUE constraints, not checked first, so two sign-ups at the same moment cannot both get through.
+	 */
 	@Transactional
 	public AuthResponse register(RegisterRequest request) {
-		if (users.existsByUsername(request.username())) {
-			throw new AccountExistsException("username", "This username is taken.");
-		}
-		if (users.existsByEmail(request.email())) {
-			throw new AccountExistsException("email", "An account already uses this email.");
-		}
 		var user = new AppUser(request.username(), request.email(), passwordEncoder.encode(request.password()),
 				AppUser.Role.USER);
 		try {
-			// Flush now so a sign-up racing this one fails on the unique constraint here, not after returning.
+			// Flush now so the INSERT, and any constraint error, happens here rather than at commit.
 			user = users.saveAndFlush(user);
 		}
 		catch (DataIntegrityViolationException ex) {
-			throw new AccountExistsException("username", "This username or email is already used.");
+			throw taken(ex);
 		}
 		return respond(user);
+	}
+
+	/** Says which field is taken from the constraint that failed (names from V1__create_tables.sql). */
+	private static RuntimeException taken(DataIntegrityViolationException ex) {
+		String constraint = ex.getCause() instanceof ConstraintViolationException cve ? cve.getConstraintName() : null;
+		if ("app_user_email_key".equals(constraint)) {
+			return new AccountExistsException("email", "An account already uses this email.");
+		}
+		if ("app_user_username_key".equals(constraint)) {
+			return new AccountExistsException("username", "This username is taken.");
+		}
+		return ex;
 	}
 
 	@Transactional(readOnly = true)
