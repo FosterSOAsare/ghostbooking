@@ -58,10 +58,10 @@ public class AuthService {
 	private static RuntimeException taken(DataIntegrityViolationException ex) {
 		String constraint = ex.getCause() instanceof ConstraintViolationException cve ? cve.getConstraintName() : null;
 		if ("app_user_email_key".equals(constraint)) {
-			return new AccountExistsException("email", "An account already uses this email.");
+			return new AccountExistsException("An account already uses this email.");
 		}
 		if ("app_user_username_key".equals(constraint)) {
-			return new AccountExistsException("username", "This username is taken.");
+			return new AccountExistsException("This username is taken.");
 		}
 		return ex;
 	}

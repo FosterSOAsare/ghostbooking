@@ -46,12 +46,10 @@ class AuthControllerTests {
 	@Test
 	void registerRejectsInvalidFields() throws Exception {
 		postJson("/api/auth/register", """
-				{"username": "", "email": "not-an-email", "password": "short"}
+				{"username": "nora", "email": "not-an-email", "password": "correct-horse"}
 				""")
 			.andExpect(status().isBadRequest())
-			.andExpect(jsonPath("$.errors.username").value("Username is required."))
-			.andExpect(jsonPath("$.errors.email").value("Enter a valid email."))
-			.andExpect(jsonPath("$.errors.password").value("Between 8 and 72 characters."));
+			.andExpect(jsonPath("$.message").value("Enter a valid email."));
 	}
 
 	@Test
@@ -60,7 +58,7 @@ class AuthControllerTests {
 				{"username": "LEA", "email": "someone@example.com", "password": "correct-horse"}
 				""")
 			.andExpect(status().isConflict())
-			.andExpect(jsonPath("$.errors.username").value("This username is taken."));
+			.andExpect(jsonPath("$.message").value("This username is taken."));
 	}
 
 	@Test
@@ -69,7 +67,7 @@ class AuthControllerTests {
 				{"username": "someone", "email": "lea@ghostbooking.dev", "password": "correct-horse"}
 				""")
 			.andExpect(status().isConflict())
-			.andExpect(jsonPath("$.errors.email").value("An account already uses this email."));
+			.andExpect(jsonPath("$.message").value("An account already uses this email."));
 	}
 
 	@Test
@@ -88,20 +86,21 @@ class AuthControllerTests {
 				{"username": "admin", "password": "wrong-password"}
 				""")
 			.andExpect(status().isUnauthorized())
-			.andExpect(jsonPath("$.detail").value("Wrong username or password."));
+			.andExpect(jsonPath("$.message").value("Wrong username or password."));
 		postJson("/api/auth/login", """
 				{"username": "nobody", "password": "password"}
 				""")
 			.andExpect(status().isUnauthorized())
-			.andExpect(jsonPath("$.detail").value("Wrong username or password."));
+			.andExpect(jsonPath("$.message").value("Wrong username or password."));
 	}
 
 	@Test
 	void loginRejectsMissingFields() throws Exception {
-		postJson("/api/auth/login", "{}")
+		postJson("/api/auth/login", """
+				{"username": "admin", "password": ""}
+				""")
 			.andExpect(status().isBadRequest())
-			.andExpect(jsonPath("$.errors.username").value("Username is required."))
-			.andExpect(jsonPath("$.errors.password").value("Password is required."));
+			.andExpect(jsonPath("$.message").value("Password is required."));
 	}
 
 	private String tokenFor(String username) throws Exception {

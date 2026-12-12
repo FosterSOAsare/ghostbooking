@@ -1,20 +1,14 @@
 package dev.ghostbooking.server.auth.exception;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ProblemDetail;
-import org.springframework.web.ErrorResponseException;
+
+import dev.ghostbooking.server.common.exception.ApiException;
 
 /** 401: wrong username or password. Never says which, so usernames cannot be guessed. */
-public class InvalidCredentialsException extends ErrorResponseException {
+public class InvalidCredentialsException extends ApiException {
 
 	public InvalidCredentialsException() {
-		super(HttpStatus.UNAUTHORIZED, problem(), null);
-	}
-
-	private static ProblemDetail problem() {
-		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Wrong username or password.");
-		problem.setTitle("Sign-in failed");
-		return problem;
+		super(HttpStatus.UNAUTHORIZED, "Wrong username or password.");
 	}
 
 }
