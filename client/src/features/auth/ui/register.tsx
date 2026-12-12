@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import type { User } from './modal'
+import { useRegister } from '../actions/queries'
 
 const schema = z.object({
   username: z.string().trim().min(1, 'Username is required.').min(3, 'At least 3 characters.'),
@@ -14,20 +14,18 @@ const inputState = (invalid: boolean) =>
   invalid ? 'border-primary focus:border-primary' : 'border-gray-200 focus:border-primary'
 const labelClass = 'eyebrow mb-2 block text-gray-400'
 
-export function RegisterForm({ onSignedIn, onLogin }: { onSignedIn: (user: User) => void; onLogin: () => void }) {
+export function RegisterForm({ onLogin }: { onLogin: () => void }) {
+  const createAccount = useRegister()
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm({ resolver: zodResolver(schema), defaultValues: { username: '', email: '', password: '' } })
 
+  const onSubmit = handleSubmit((values) => createAccount.mutate(values))
+
   return (
-    // No server yet: the account is not saved anywhere.
-    <form
-      noValidate
-      className="mt-8 space-y-5"
-      onSubmit={handleSubmit(({ username, email }) => onSignedIn({ username, email }))}
-    >
+    <form noValidate className="mt-8 space-y-5" onSubmit={onSubmit}>
       <div>
         <label htmlFor="register-username" className={labelClass}>
           Username
@@ -75,11 +73,17 @@ export function RegisterForm({ onSignedIn, onLogin }: { onSignedIn: (user: User)
         )}
       </div>
 
+      {createAccount.error && (
+        <p role="alert" className="border-l-2 border-primary bg-primary/5 p-3 text-sm text-primary">
+          {createAccount.error.message}
+        </p>
+      )}
       <button
         type="submit"
-        className="w-full bg-primary px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:bg-black"
+        disabled={createAccount.isPending}
+        className="w-full bg-primary px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:bg-black disabled:opacity-60"
       >
-        Create account
+        {createAccount.isPending ? 'Creating account…' : 'Create account'}
       </button>
       <p className="text-center text-sm text-gray-500">
         Already have an account?{' '}

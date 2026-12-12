@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router'
-import type { User } from '../../auth/ui/modal'
+import type { User } from '../../auth/actions'
 import type { Booking } from '../../shared/data/bookings'
 import { BookingItem } from './item'
 

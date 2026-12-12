@@ -1,26 +1,16 @@
+import { LogOut } from 'lucide-react'
 import { NavLink } from 'react-router'
-import type { User } from '../../auth/ui/modal'
-
-type ServerStatus = 'checking' | 'up' | 'down'
-
-const statusDot: Record<ServerStatus, string> = {
-  checking: 'bg-gray-300',
-  up: 'bg-green-600',
-  down: 'bg-primary',
-}
+import { useLogout } from '../../auth/actions/queries'
+import { useAuth } from '../context/auth'
 
 const links = [
   { to: '/map', label: 'Map' },
   { to: '/bookings', label: 'Bookings' },
 ]
 
-interface Props {
-  status: ServerStatus
-  user: User | null
-  onSignIn: () => void
-}
-
-export function Header({ status, user, onSignIn }: Props) {
+export function Header() {
+  const { user, openSignIn } = useAuth()
+  const logout = useLogout()
   return (
     <header className="border-b border-gray-100 bg-white">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6">
@@ -48,11 +38,6 @@ export function Header({ status, user, onSignIn }: Props) {
         </nav>
 
         <div className="flex items-center gap-6">
-          <span className="eyebrow flex items-center gap-2 text-gray-500">
-            <span className={`h-2 w-2 rounded-full ${statusDot[status]}`} />
-            Server {status}
-          </span>
-
           {/* People sign in before they can book, so everyone knows who booked what */}
           {user ? (
             <span className="flex items-center gap-2.5 border-l border-gray-200 pl-6">
@@ -60,9 +45,12 @@ export function Header({ status, user, onSignIn }: Props) {
                 {user.username.charAt(0)}
               </span>
               <span className="text-sm font-semibold text-gray-900">{user.username}</span>
+              <button type="button" onClick={logout} aria-label="Sign out" title="Sign out" className="ml-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-primary hover:text-white focus-visible:bg-primary focus-visible:text-white focus-visible:outline-none active:bg-primary/90">
+                <LogOut className="h-4.5 w-4.5" strokeWidth={1.6} />
+              </button>
             </span>
           ) : (
-            <button type="button" onClick={onSignIn} className="group flex items-center gap-2.5 border-l border-gray-200 pl-6">
+            <button type="button" onClick={() => openSignIn()} className="group flex items-center gap-2.5 border-l border-gray-200 pl-6">
               <span className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-300 text-gray-500 transition-colors group-hover:border-primary group-hover:text-primary">
                 <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden="true">
                   <circle cx="12" cy="8" r="4" />

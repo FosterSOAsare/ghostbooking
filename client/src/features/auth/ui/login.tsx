@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import type { User } from './modal'
+import { useLogin } from '../actions/queries'
 
 const schema = z.object({
   username: z.string().trim().min(1, 'Username is required.'),
@@ -13,16 +13,21 @@ const inputState = (invalid: boolean) =>
   invalid ? 'border-primary focus:border-primary' : 'border-gray-200 focus:border-primary'
 const labelClass = 'eyebrow mb-2 block text-gray-400'
 
-export function LoginForm({ onSignedIn, onRegister }: { onSignedIn: (user: User) => void; onRegister: () => void }) {
+export function LoginForm({ onRegister }: { onRegister: () => void }) {
+  // use login for request
+  const login = useLogin()
+
+  // Form validation 
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm({ resolver: zodResolver(schema), defaultValues: { username: '', password: '' } })
 
+  const onSubmit = handleSubmit((values) => login.mutate(values))
+
   return (
-    // No server yet: any username and password are accepted.
-    <form noValidate className="mt-8 space-y-5" onSubmit={handleSubmit(({ username }) => onSignedIn({ username }))}>
+    <form noValidate className="mt-8 space-y-5" onSubmit={onSubmit}>
       <div>
         <label htmlFor="login-username" className={labelClass}>
           Username
@@ -51,11 +56,17 @@ export function LoginForm({ onSignedIn, onRegister }: { onSignedIn: (user: User)
         {errors.password && <p className="mt-2 text-sm text-primary">{errors.password.message}</p>}
       </div>
 
+      {login.error && (
+        <p role="alert" className="border-l-2 border-primary bg-primary/5 p-3 text-sm text-primary">
+          {login.error.message}
+        </p>
+      )}
       <button
         type="submit"
-        className="w-full bg-primary px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:bg-black"
+        disabled={login.isPending}
+        className="w-full bg-primary px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:bg-black disabled:opacity-60"
       >
-        Sign in
+        {login.isPending ? 'Signing in…' : 'Sign in'}
       </button>
       <p className="text-center text-sm text-gray-500">
         No account yet?{' '}

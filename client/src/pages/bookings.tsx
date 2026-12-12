@@ -1,19 +1,15 @@
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router'
-import { AuthModal, type User } from '../features/auth/ui/modal'
+import { AuthModal } from '../features/auth/ui/modal'
 import { BookingList } from '../features/bookings/ui/list'
 import { BookingModal, type BookableSpace } from '../features/bookings/ui/modal'
+import { useAuth } from '../features/shared/context/auth'
 import { todaysBookings } from '../features/shared/data/bookings'
 import { findSpace } from '../features/shared/data/buildings'
 import { addBooking } from '../features/shared/data/store'
 
-interface Props {
-  user: User | null
-  onSignedIn: (user: User) => void
-  onSignIn: () => void
-}
-
-export function Bookings({ user, onSignedIn, onSignIn }: Props) {
+export function Bookings() {
+  const { user, openSignIn } = useAuth()
   // ?space=D-04 opens the booking modal for that space (the map's "Book this space" links here).
   // An empty ?space= is "New booking": the modal opens and asks for a space first.
   const [searchParams, setSearchParams] = useSearchParams()
@@ -74,11 +70,11 @@ export function Bookings({ user, onSignedIn, onSignIn }: Props) {
         <BookingList
           bookings={todaysBookings()}
           user={user}
-          onSignIn={onSignIn}
+          onSignIn={() => openSignIn()}
         />
       </div>
 
-      {/* Signed out: sign in first, then the booking modal opens */}
+      {/* Signed out: sign in first, then the booking modal opens (user is set by then) */}
       <AuthModal
         open={open && !user}
         reason={
@@ -87,7 +83,6 @@ export function Bookings({ user, onSignedIn, onSignIn }: Props) {
             : 'Sign in to book a desk or room.'
         }
         onClose={closeModal}
-        onSignedIn={onSignedIn}
       />
       <BookingModal
         open={open && !!user}

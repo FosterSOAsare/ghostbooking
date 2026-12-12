@@ -12,6 +12,8 @@
   "dependencies": {
     "@hookform/resolvers": "^7.0.13",
     "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-query": "^5.108.7",
+    "lucide-react": "^1.91.0",
     "motion": "^15.0.2",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",

@@ -3,22 +3,16 @@ import { useEffect, useState } from 'react'
 import { LoginForm } from './login'
 import { RegisterForm } from './register'
 
-export interface User {
-  username: string
-  /** Known after registering; signing in only asks for the username. */
-  email?: string
-}
-
 interface Props {
   open: boolean
   /** Why sign-in is needed, e.g. "Sign in to book Atlas." */
   reason?: string
+  /** Signing in fills useMe(), so callers close this by checking the user, e.g. open={wanted && !user}. */
   onClose: () => void
-  onSignedIn: (user: User) => void
 }
 
-/** Sign in or create an account. Design only for now: any details are accepted and nothing is sent. */
-export function AuthModal({ open, reason, onClose, onSignedIn }: Props) {
+/** Sign in or create an account, against the server (/api/auth/login and /register). */
+export function AuthModal({ open, reason, onClose }: Props) {
   const [mode, setMode] = useState<'login' | 'register'>('login')
 
   useEffect(() => {
@@ -66,9 +60,9 @@ export function AuthModal({ open, reason, onClose, onSignedIn }: Props) {
             )}
 
             {mode === 'login' ? (
-              <LoginForm onSignedIn={onSignedIn} onRegister={() => setMode('register')} />
+              <LoginForm onRegister={() => setMode('register')} />
             ) : (
-              <RegisterForm onSignedIn={onSignedIn} onLogin={() => setMode('login')} />
+              <RegisterForm onLogin={() => setMode('login')} />
             )}
           </motion.div>
         </motion.div>

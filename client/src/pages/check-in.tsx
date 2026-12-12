@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router'
-import type { User } from '../features/auth/ui/modal'
+import type { User } from '../features/auth/actions'
 import { nextChange, now, stateOf } from '../features/shared/data/availability'
 import { todaysBookings } from '../features/shared/data/bookings'
 import { findSpace } from '../features/shared/data/buildings'
@@ -7,8 +7,8 @@ import { stateStyles } from '../features/shared/data/states'
 import { checkIn, endBooking } from '../features/shared/data/store'
 
 interface Props {
-  user: User | null
-  onSignIn: () => void
+  /** Always signed in: the route is wrapped in RequireSignIn. */
+  user: User
 }
 
 const primaryButton =
@@ -17,7 +17,7 @@ const secondaryButton =
   'mt-6 block w-full border border-gray-300 px-6 py-4 text-center text-[11px] font-bold uppercase tracking-widest text-gray-700 transition-colors hover:border-primary hover:text-primary'
 
 /** Where the QR code on a desk or room leads: /check-in/D-13. Made for a phone. */
-export function CheckIn({ user, onSignIn }: Props) {
+export function CheckIn({ user }: Props) {
   const { spaceId = '' } = useParams()
   const found = findSpace(spaceId)
 
@@ -35,7 +35,7 @@ export function CheckIn({ user, onSignIn }: Props) {
   }
 
   const { building, floor, space } = found
-  const yours = user ? todaysBookings().filter((b) => b.spaceId === space.id && b.user === user.username) : []
+  const yours = todaysBookings().filter((b) => b.spaceId === space.id && b.user === user.username)
   const current = yours.find((b) => b.current)
   const later = yours.find((b) => !b.current && b.time.slice(0, 5) > now)
   const style = stateStyles[stateOf(space)]
@@ -52,15 +52,7 @@ export function CheckIn({ user, onSignIn }: Props) {
       <section className="relative mt-8 border border-gray-100 bg-white p-6 shadow-sm">
         <span className="absolute left-0 top-0 h-1 w-full bg-primary" />
 
-        {!user ? (
-          <>
-            <p className="font-marcellus text-xl text-gray-900">Sign in to check in</p>
-            <p className="mt-2 text-sm text-gray-500">We need to know it is you who booked this space.</p>
-            <button type="button" onClick={onSignIn} className={primaryButton}>
-              Sign in
-            </button>
-          </>
-        ) : current?.status === 'CHECKED_IN' ? (
+        {current?.status === 'CHECKED_IN' ? (
           <>
             <p className="eyebrow text-gray-500">Your booking · {current.time}</p>
             <p className="mt-2 font-marcellus text-xl text-gray-900">You are checked in</p>
