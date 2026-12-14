@@ -1,5 +1,6 @@
 package dev.ghostbooking.server.building.entity;
 
+import dev.ghostbooking.server.sensor.entity.Sensor;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -9,6 +10,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 
 /** A desk or a meeting room. Both are booked, checked in and released the same way. */
 @Entity
@@ -34,6 +36,13 @@ public class Space {
 
 	/** Seats, for rooms only; null for desks. */
 	private Integer capacity;
+
+	/**
+	 * Null for a space that uses QR check-in. Hibernate loads this side of a one-to-one straight away, one query
+	 * per space, so queries that load spaces join-fetch it.
+	 */
+	@OneToOne(mappedBy = "space", fetch = FetchType.LAZY)
+	private Sensor sensor;
 
 	protected Space() {
 	}
@@ -73,6 +82,10 @@ public class Space {
 
 	public Integer getCapacity() {
 		return capacity;
+	}
+
+	public Sensor getSensor() {
+		return sensor;
 	}
 
 }

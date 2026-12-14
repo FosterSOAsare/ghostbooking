@@ -30,10 +30,10 @@ public class SiteController {
 		return site.buildings();
 	}
 
-	/** Floor plan: the floor's spaces with their status now. */
-	@GetMapping("/floors/{floorId}/spaces")
-	public List<SpaceResponse> floorSpaces(@PathVariable Long floorId) {
-		return site.floorSpaces(floorId);
+	/** Floor plan: the floor's spaces with their status now, the booking happening now and their sensor. */
+	@GetMapping("/buildings/{buildingId}/floors/{floorId}/spaces")
+	public List<SpaceResponse> floorSpaces(@PathVariable Long buildingId, @PathVariable Long floorId) {
+		return site.floorSpaces(buildingId, floorId);
 	}
 
 	/** Booking form: every space, to pick one. */

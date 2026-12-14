@@ -4,15 +4,29 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
+import dev.ghostbooking.server.booking.entity.Booking;
+import dev.ghostbooking.server.booking.repository.BookingRepository;
+import dev.ghostbooking.server.building.entity.Building;
+import dev.ghostbooking.server.building.entity.Floor;
 import dev.ghostbooking.server.building.repository.BuildingRepository;
+import dev.ghostbooking.server.building.repository.SpaceRepository;
+import dev.ghostbooking.server.user.repository.AppUserRepository;
 
-/** Reads the seeded site (V2__seed_site.sql). Statuses depend on today's bookings, so they are not checked. */
+/** Reads the seeded site (V2__seed_site.sql). */
 @SpringBootTest
 @AutoConfigureMockMvc
 class SiteControllerTests {
@@ -23,9 +37,27 @@ class SiteControllerTests {
 	@Autowired
 	BuildingRepository buildings;
 
-	/** Euralille Tower, Floor 1: rooms Agora and Bloom, desks D-101 to D-108. */
-	private long euralilleFloor1() {
-		return buildings.findAllWithFloors().getFirst().getFloors().getFirst().getId();
+	@Autowired
+	SpaceRepository spaces;
+
+	@Autowired
+	BookingRepository bookings;
+
+	@Autowired
+	AppUserRepository users;
+
+	@Autowired
+	Clock clock;
+
+	/** Euralille Tower and its Floor 1: rooms Agora and Bloom, desks D-101 to D-108. */
+	private Building euralille() {
+		return buildings.findAllWithFloors().getFirst();
+	}
+
+	private String floor1Spaces() {
+		Building building = euralille();
+		Floor floor = building.getFloors().getFirst();
+		return "/api/buildings/" + building.getId() + "/floors/" + floor.getId() + "/spaces";
 	}
 
 	@Test
@@ -39,13 +71,12 @@ class SiteControllerTests {
 			.andExpect(jsonPath("$[0].floors.length()").value(5))
 			.andExpect(jsonPath("$[0].floors[0].level").value(1))
 			.andExpect(jsonPath("$[0].floors[4].level").value(5))
-			.andExpect(jsonPath("$[0].floors[0].spaces").value(10))
-			.andExpect(jsonPath("$[0].floors[0].available").doesNotExist());
+			.andExpect(jsonPath("$[0].floors[0].spaces").value(10));
 	}
 
 	@Test
-	void floorSpacesListRoomsThenDesks() throws Exception {
-		mvc.perform(get("/api/floors/" + euralilleFloor1() + "/spaces"))
+	void floorSpacesListRoomsThenDesksWithTheirSensor() throws Exception {
+		mvc.perform(get(floor1Spaces()))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.length()").value(10))
 			.andExpect(jsonPath("$[0].name").value("Agora"))
@@ -58,10 +89,37 @@ class SiteControllerTests {
 	}
 
 	@Test
-	void anUnknownFloorIsNotFound() throws Exception {
-		mvc.perform(get("/api/floors/999999/spaces"))
-			.andExpect(status().isNotFound())
-			.andExpect(jsonPath("$.message").value("Floor 999999 not found."));
+	@Transactional
+	void aBookingHappeningNowShowsOnItsSpace() throws Exception {
+		Instant now = Instant.now().truncatedTo(ChronoUnit.MINUTES);
+		Instant from = now.minus(Duration.ofMinutes(5));
+		Instant to = now.plus(Duration.ofHours(1));
+		Floor floor = euralille().getFloors().getFirst();
+		var space = spaces.findByFloor(euralille().getId(), floor.getId())
+			.stream()
+			.filter(s -> bookings.findOverlapping(List.of(s.getId()), BookingRepository.ACTIVE, from, to).isEmpty())
+			.findFirst()
+			.orElseThrow();
+		bookings.saveAndFlush(new Booking(space, users.findByUsername("lea").orElseThrow(), from, to));
+
+		mvc.perform(get(floor1Spaces()))
+			.andExpect(jsonPath("$[?(@.id == %d)].status".formatted(space.getId())).value("BOOKED"))
+			.andExpect(jsonPath("$[?(@.id == %d)].changesAt".formatted(space.getId())).value(to.toString()))
+			.andExpect(jsonPath("$[?(@.id == %d)].description".formatted(space.getId()))
+				.value("Free from " + DateTimeFormatter.ofPattern("HH:mm").format(to.atZone(clock.getZone()))))
+			.andExpect(jsonPath("$[?(@.id == %d)].current".formatted(space.getId())).doesNotExist());
+	}
+
+	@Test
+	void aFloorNotInThatBuildingHasNoSpaces() throws Exception {
+		long otherBuilding = buildings.findAllWithFloors().get(1).getId();
+		long floor = euralille().getFloors().getFirst().getId();
+		mvc.perform(get("/api/buildings/" + otherBuilding + "/floors/" + floor + "/spaces"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.length()").value(0));
+		mvc.perform(get("/api/buildings/1/floors/999999/spaces"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.length()").value(0));
 	}
 
 	@Test
@@ -76,8 +134,7 @@ class SiteControllerTests {
 	@Test
 	void anyoneCanReadTheSiteEvenWithABadToken() throws Exception {
 		mvc.perform(get("/api/buildings").header("Authorization", "Bearer expired.or.bad")).andExpect(status().isOk());
-		mvc.perform(get("/api/floors/" + euralilleFloor1() + "/spaces").header("Authorization", "Bearer expired.or.bad"))
-			.andExpect(status().isOk());
+		mvc.perform(get(floor1Spaces()).header("Authorization", "Bearer expired.or.bad")).andExpect(status().isOk());
 	}
 
 }

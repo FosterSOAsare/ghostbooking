@@ -58,7 +58,7 @@ public class SecurityConfig {
 
 	/** Buildings, floors and spaces: anyone can read them, signed in or not. */
 	private static final RequestMatcher SITE = new OrRequestMatcher(
-			Stream.of("/api/buildings", "/api/floors/*/spaces", "/api/spaces", "/api/spaces/*")
+			Stream.of("/api/buildings", "/api/buildings/*/floors/*/spaces", "/api/spaces", "/api/spaces/*")
 				.map(path -> (RequestMatcher) PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, path))
 				.toList());
 

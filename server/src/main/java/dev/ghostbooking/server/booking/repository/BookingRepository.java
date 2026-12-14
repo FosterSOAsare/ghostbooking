@@ -15,25 +15,37 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 	/** BOOKED and CHECKED_IN bookings hold their space; RELEASED and ENDED ones no longer do. */
 	List<Booking.Status> ACTIVE = List.of(Booking.Status.BOOKED, Booking.Status.CHECKED_IN);
 
-	/** Active bookings on these spaces that overlap [from, to), earliest first. */
+	/** Active bookings on these spaces that overlap [from, to), earliest first, with who booked them. */
 	@Query("""
-			select b from Booking b
+			select b from Booking b join fetch b.user
 			where b.space.id in :spaceIds and b.status in :statuses and b.startAt < :to and b.endAt > :from
 			order by b.startAt
 			""")
 	List<Booking> findOverlapping(Collection<Long> spaceIds, Collection<Booking.Status> statuses, Instant from,
 			Instant to);
 
+	/** Active bookings on a floor of that building that overlap [from, to), earliest first, with who booked them. */
+	@Query("""
+			select b from Booking b join fetch b.user
+			where b.space.floor.id = :floorId and b.space.floor.building.id = :buildingId
+			and b.status in :statuses and b.startAt < :to and b.endAt > :from
+			order by b.startAt
+			""")
+	List<Booking> findFloorBookingsBetween(Long buildingId, Long floorId, Collection<Booking.Status> statuses,
+			Instant from, Instant to);
+
 	/** Every booking overlapping [from, to), with its space, floor, building and user loaded. */
 	@Query("""
-			select b from Booking b join fetch b.space s join fetch s.floor f join fetch f.building join fetch b.user
+			select b from Booking b join fetch b.space s join fetch s.floor f join fetch f.building
+			left join fetch s.sensor join fetch b.user
 			where b.status in :statuses and b.startAt < :to and b.endAt > :from
 			order by b.startAt, s.name
 			""")
 	List<Booking> findAllOverlapping(Collection<Booking.Status> statuses, Instant from, Instant to);
 
 	@Query("""
-			select b from Booking b join fetch b.space s join fetch s.floor f join fetch f.building join fetch b.user
+			select b from Booking b join fetch b.space s join fetch s.floor f join fetch f.building
+			left join fetch s.sensor join fetch b.user
 			where b.id = :id
 			""")
 	Optional<Booking> findWithDetails(Long id);
