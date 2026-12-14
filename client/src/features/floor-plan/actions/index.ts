@@ -38,6 +38,11 @@ export interface FloorSpace {
   type: 'DESK' | 'ROOM'
   /** Seats, for rooms only. */
   capacity: number | null
+  buildingId: number
+  /** Building and floor names. */
+  building: string
+  floorId: number
+  floor: string
   status: SpaceState
   /** When the status changes; null when the space is free for the rest of the day. */
   changesAt: string | null

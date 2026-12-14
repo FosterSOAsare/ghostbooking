@@ -9,6 +9,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,7 +20,9 @@ import dev.ghostbooking.server.booking.repository.BookingRepository;
 import dev.ghostbooking.server.building.dto.BuildingResponse;
 import dev.ghostbooking.server.building.dto.BuildingSummaryResponse;
 import dev.ghostbooking.server.building.dto.SpaceDetailResponse;
+import dev.ghostbooking.server.building.dto.SpacePageResponse;
 import dev.ghostbooking.server.building.dto.SpaceResponse;
+import dev.ghostbooking.server.building.dto.SpaceStatsResponse;
 import dev.ghostbooking.server.building.dto.SpaceSummaryResponse;
 import dev.ghostbooking.server.building.entity.Building;
 import dev.ghostbooking.server.building.entity.Space;
@@ -65,7 +70,7 @@ public class SiteService {
 				}).toList());
 	}
 
-	public List<SpaceSummaryResponse> allSpaces() {
+	public List<SpaceSummaryResponse> getAllSpaces() {
 		return spaces.findAllWithPlace()
 			.stream()
 			.map(s -> new SpaceSummaryResponse(s.getId(), s.getName(), s.getType(), s.getCapacity(),
@@ -74,20 +79,79 @@ public class SiteService {
 	}
 
 	/** A floor's spaces; empty if there is no such floor in that building. */
-	public List<SpaceResponse> floorSpaces(Long buildingId, Long floorId) {
+	public List<SpaceResponse> getFloorSpaces(Long buildingId, Long floorId) {
 		List<Space> spacesList = spaces.findByFloor(buildingId, floorId);
 		if (spacesList.isEmpty()) { return List.of(); }
 
 		Map<Long, List<Booking>> todayBookings = todaysFloorBookings(buildingId, floorId);
 		Instant now = clock.instant();
 
-		return spacesList.stream().map(space -> {
-			var status = SpaceStatus.fromBookings(todayBookings.getOrDefault(space.getId(), List.of()), now);
-			
-			return new SpaceResponse(space.getId(), space.getName(), space.getType(), space.getCapacity(),
-					status.status(), status.changesAt(), status.description(clock.getZone()),
-					space.getSensor() != null);
-		}).toList();
+		return spacesList.stream()
+			.map(space -> toSpaceResponse(space, todayBookings.getOrDefault(space.getId(), List.of()), now))
+			.toList();
+	}
+
+	/** Every space with its status now, a page at a time, optionally only those in one status. */
+	public SpacePageResponse getSpacesWithStatus(SpaceResponse.Status status, int page, int size) {
+		Instant now = clock.instant();
+		Pageable pageable = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 100));
+		Page<Space> found = findInStatus(status, now, pageable);
+
+		Map<Long, List<Booking>> todayBookings = todaysBookings(found.getContent().stream().map(Space::getId).toList());
+		List<SpaceResponse> items = found.getContent()
+			.stream()
+			.map(space -> toSpaceResponse(space, todayBookings.getOrDefault(space.getId(), List.of()), now))
+			.toList();
+
+		return new SpacePageResponse(items, found.getNumber(), found.getTotalPages(), found.getTotalElements());
+	}
+
+	/** A page of the spaces in that status at that moment; every space if status is null. */
+	private Page<Space> findInStatus(SpaceResponse.Status status, Instant now, Pageable pageable) {
+		if (status == null) {
+			return spaces.findPage(pageable);
+		}
+		if (status == SpaceResponse.Status.AVAILABLE) {
+			return spaces.findFreePage(BookingRepository.ACTIVE, now, pageable);
+		}
+		// A BOOKED or CHECKED_IN space has a booking with that same status happening now.
+		return spaces.findTakenPage(Booking.Status.valueOf(status.name()), now, pageable);
+	}
+
+	/** How many spaces are free, booked and checked in now. A space has at most one booking happening at a time. */
+	public SpaceStatsResponse getSpaceStats() {
+		long all = spaces.count();
+		long booked = 0;
+		long checkedIn = 0;
+		for (Object[] row : bookings.countHappeningAt(BookingRepository.ACTIVE, clock.instant())) {
+			if (row[0] == Booking.Status.CHECKED_IN) {
+				checkedIn = (Long) row[1];
+			}
+			else {
+				booked = (Long) row[1];
+			}
+		}
+		return new SpaceStatsResponse(all, all - booked - checkedIn, booked, checkedIn);
+	}
+
+	/** A space with its status now, from its active bookings today (earliest first). */
+	private SpaceResponse toSpaceResponse(Space space, List<Booking> todaysBookings, Instant now) {
+		var status = SpaceStatus.fromBookings(todaysBookings, now);
+		var floor = space.getFloor();
+		return new SpaceResponse(space.getId(), space.getName(), space.getType(), space.getCapacity(),
+				floor.getBuilding().getId(), floor.getBuilding().getName(), floor.getId(), floor.getName(), status.status(),
+				status.changesAt(),
+				status.description(clock.getZone()), space.getSensor() != null);
+	}
+
+	/** Active bookings today on these spaces, by space id, earliest first. */
+	private Map<Long, List<Booking>> todaysBookings(List<Long> spaceIds) {
+		if (spaceIds.isEmpty()) {
+			return Map.of();
+		}
+		return bookings.findOverlapping(spaceIds, BookingRepository.ACTIVE, startOfToday(), startOfTomorrow())
+			.stream()
+			.collect(Collectors.groupingBy(b -> b.getSpace().getId()));
 	}
 
 	/** Active bookings today on a floor, by space id, earliest first. */
@@ -98,7 +162,7 @@ public class SiteService {
 			.collect(Collectors.groupingBy(b -> b.getSpace().getId()));
 	}
 
-	public SpaceDetailResponse space(Long spaceId) {
+	public SpaceDetailResponse getSpace(Long spaceId) {
 		Space space = spaces.findWithPlace(spaceId).orElseThrow(() -> new NotFoundException("Space", spaceId));
 		var floor = space.getFloor();
 		var building = floor.getBuilding();

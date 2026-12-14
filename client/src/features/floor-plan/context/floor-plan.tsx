@@ -55,8 +55,11 @@ export function FloorPlanProvider({ children }: { children: ReactNode }) {
     [buildingId, setSearchParams],
   )
 
-  // Booking happens on the bookings page, which opens its modal from ?space=
-  const book = useCallback((s: FloorSpace) => navigate(`/bookings?space=${s.id}`), [navigate])
+  // Booking happens on the bookings page, which opens its modal from ?space=&building=&floor=
+  const book = useCallback(
+    (s: FloorSpace) => navigate(`/bookings?space=${s.id}&building=${s.buildingId}&floor=${s.floorId}`),
+    [navigate],
+  )
 
   const value = useMemo(
     () => ({

@@ -1,22 +1,60 @@
 package dev.ghostbooking.server.building.repository;
 
+import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import dev.ghostbooking.server.booking.entity.Booking;
 import dev.ghostbooking.server.building.entity.Space;
 
 public interface SpaceRepository extends JpaRepository<Space, Long> {
 
 	/** A floor's spaces in that building: rooms first, then desks, each by name. */
 	@Query("""
-			select s from Space s left join fetch s.sensor
-			where s.floor.id = :floorId and s.floor.building.id = :buildingId
+			select s from Space s join fetch s.floor f join fetch f.building b left join fetch s.sensor
+			where f.id = :floorId and b.id = :buildingId
 			order by s.type desc, s.name
 			""")
 	List<Space> findByFloor(Long buildingId, Long floorId);
+
+	/** Every space, a page at a time: building by building, floor by floor, rooms then desks. */
+	@Query(value = """
+			select s from Space s join fetch s.floor f join fetch f.building b left join fetch s.sensor
+			order by b.id, f.level, s.type desc, s.name
+			""", countQuery = "select count(s) from Space s")
+	Page<Space> findPage(Pageable pageable);
+
+	/** Spaces with no active booking happening at that moment, a page at a time. */
+	@Query(value = """
+			select s from Space s join fetch s.floor f join fetch f.building b left join fetch s.sensor
+			where not exists (select k from Booking k where k.space = s and k.status in :active
+				and k.startAt <= :now and k.endAt > :now)
+			order by b.id, f.level, s.type desc, s.name
+			""", countQuery = """
+			select count(s) from Space s
+			where not exists (select k from Booking k where k.space = s and k.status in :active
+				and k.startAt <= :now and k.endAt > :now)
+			""")
+	Page<Space> findFreePage(Collection<Booking.Status> active, Instant now, Pageable pageable);
+
+	/** Spaces with a booking in that status happening at that moment, a page at a time. */
+	@Query(value = """
+			select s from Space s join fetch s.floor f join fetch f.building b left join fetch s.sensor
+			where exists (select k from Booking k where k.space = s and k.status = :status
+				and k.startAt <= :now and k.endAt > :now)
+			order by b.id, f.level, s.type desc, s.name
+			""", countQuery = """
+			select count(s) from Space s
+			where exists (select k from Booking k where k.space = s and k.status = :status
+				and k.startAt <= :now and k.endAt > :now)
+			""")
+	Page<Space> findTakenPage(Booking.Status status, Instant now, Pageable pageable);
 
 	/** Every space with its floor and building loaded, building by building, floor by floor. */
 	@Query("select s from Space s join fetch s.floor f join fetch f.building b left join fetch s.sensor order by b.id, f.level, s.type desc, s.name")

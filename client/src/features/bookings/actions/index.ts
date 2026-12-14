@@ -1,0 +1,32 @@
+import type { FloorSpace } from '../../floor-plan/actions'
+import { api } from '../../shared/actions/api'
+import type { SpaceState } from '../../shared/data/states'
+
+export const pageSize = 20
+
+/** One page of spaces with their status now. */
+export interface SpacePage {
+  spaces: FloorSpace[]
+  /** Counts from 0. */
+  page: number
+  totalPages: number
+  /** How many spaces match the filter. */
+  total: number
+}
+
+/** How many spaces are in each status right now, across the whole site. */
+export interface SpaceStats {
+  all: number
+  available: number
+  booked: number
+  checkedIn: number
+}
+
+/** page counts from 0; no status means every space. */
+export function getSpacesWithStatus(status: SpaceState | null, page: number, signal?: AbortSignal) {
+  const params = new URLSearchParams({ page: String(page), size: String(pageSize) })
+  if (status) params.set('status', status)
+  return api<SpacePage>(`/spaces/status?${params}`, { signal })
+}
+
+export const getSpaceStats = (signal?: AbortSignal) => api<SpaceStats>('/spaces/stats', { signal })
