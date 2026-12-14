@@ -30,3 +30,19 @@ export function getSpacesWithStatus(status: SpaceState | null, page: number, sig
 }
 
 export const getSpaceStats = (signal?: AbortSignal) => api<SpaceStats>('/spaces/stats', { signal })
+
+/** One space with where it is and the times already booked today. Who booked is not sent. */
+export interface SpaceDetail {
+  id: number
+  name: string
+  type: 'DESK' | 'ROOM'
+  capacity: number | null
+  hasSensor: boolean
+  status: SpaceState
+  changesAt: string | null
+  building: { id: number; name: string }
+  floor: { id: number; name: string; level: number }
+  taken: { startAt: string; endAt: string }[]
+}
+
+export const getSpace = (spaceId: number, signal?: AbortSignal) => api<SpaceDetail>(`/spaces/${spaceId}`, { signal })

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-const hhmm = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
+export const hhmm = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
 
 /** The time now as 14:05, kept current. Re-renders only when the minute changes. */
 export function useClock() {

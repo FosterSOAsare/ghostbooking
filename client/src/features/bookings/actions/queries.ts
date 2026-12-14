@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { SpaceState } from '../../shared/data/states'
-import { getSpacesWithStatus, getSpaceStats } from '.'
+import { getSpace, getSpacesWithStatus, getSpaceStats } from '.'
 
 export const spacesWithStatusKey = (status: SpaceState | null, page: number) =>
   ['spaces', 'status', status, page] as const
@@ -18,4 +18,15 @@ export function useSpacesWithStatus(status: SpaceState | null, page: number) {
 
 export function useSpaceStats() {
   return useQuery({ queryKey: spaceStatsKey, queryFn: ({ signal }) => getSpaceStats(signal) })
+}
+
+export const spaceKey = (spaceId: number) => ['spaces', spaceId] as const
+
+/** One space for the booking modal. Nothing is fetched until a space is chosen. */
+export function useSpace(spaceId: number | null) {
+  return useQuery({
+    queryKey: spaceKey(spaceId ?? 0),
+    queryFn: ({ signal }) => getSpace(spaceId!, signal),
+    enabled: spaceId !== null,
+  })
 }

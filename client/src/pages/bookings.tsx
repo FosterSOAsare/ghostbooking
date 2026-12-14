@@ -3,9 +3,8 @@ import { useSearchParams } from 'react-router'
 import { AuthModal } from '../features/auth/ui/modal'
 import { SpaceList } from '../features/bookings/ui/spaces'
 import type { FloorSpace } from '../features/floor-plan/actions'
-import { BookingModal, type BookableSpace } from '../features/bookings/ui/modal'
+import { BookingModal } from '../features/bookings/ui/modal'
 import { useAuth } from '../features/shared/context/auth'
-import { findSpace } from '../features/shared/data/buildings'
 import { addBooking } from '../features/shared/data/store'
 import { useClock } from '../features/shared/utils/clock'
 
@@ -15,18 +14,13 @@ export function Bookings() {
   // ?space=&building=&floor= opens the booking modal for that space (the map's "Book this space" links here).
   const [searchParams, setSearchParams] = useSearchParams()
   const open = searchParams.has('space')
-  const found = findSpace(searchParams.get('space') ?? '')
-  const toBook: BookableSpace | null =
-    found
-      ? {
-          id: found.space.id,
-          name: found.space.name,
-          type: found.space.type,
-          seats: found.space.seats,
-          location: `${found.building.name} · ${found.floor.name}`,
-          taken: (found.space.bookings ?? []).map((b) => b.time),
-        }
-      : null
+  const idParam = (name: string) => {
+    const id = Number(searchParams.get(name))
+    return id > 0 ? id : null
+  }
+  const spaceId = idParam('space')
+  const buildingId = idParam('building')
+  const floorId = idParam('floor')
 
   const book = useCallback(
     (space: FloorSpace) =>
@@ -42,18 +36,6 @@ export function Bookings() {
       setSearchParams(
         (params) => {
           params.delete('space');  params.delete('building');  params.delete('floor')
-          return params
-        },
-        { replace: true },
-      ),
-    [setSearchParams],
-  )
-  
-  const pickSpace = useCallback(
-    (id: string) =>
-      setSearchParams(
-        (params) => {
-          params.set('space', id)
           return params
         },
         { replace: true },
@@ -83,19 +65,16 @@ export function Bookings() {
       {/* Signed out: sign in first, then the booking modal opens (user is set by then) */}
       <AuthModal
         open={open && !user}
-        reason={
-          toBook
-            ? `Sign in to book ${toBook.name}.`
-            : 'Sign in to book a desk or room.'
-        }
+        reason="Sign in to book a desk or room."
         onClose={closeModal}
       />
       <BookingModal
         open={open && !!user}
-        space={toBook}
-        onSpaceChange={pickSpace}
+        spaceId={spaceId}
+        buildingId={buildingId}
+        floorId={floorId}
         onConfirm={({ start, end }) => {
-          if (toBook && user) addBooking(toBook.id, `${start}-${end}`, user.username)
+          if (spaceId && user) addBooking(String(spaceId), `${start}-${end}`, user.username)
         }}
         onClose={closeModal}
       />
