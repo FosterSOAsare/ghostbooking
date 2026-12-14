@@ -3,6 +3,7 @@ package dev.ghostbooking.server.building.service;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,9 +15,11 @@ import org.springframework.transaction.annotation.Transactional;
 import dev.ghostbooking.server.booking.entity.Booking;
 import dev.ghostbooking.server.booking.repository.BookingRepository;
 import dev.ghostbooking.server.building.dto.BuildingResponse;
+import dev.ghostbooking.server.building.dto.BuildingSummaryResponse;
 import dev.ghostbooking.server.building.dto.SpaceDetailResponse;
 import dev.ghostbooking.server.building.dto.SpaceResponse;
 import dev.ghostbooking.server.building.dto.SpaceSummaryResponse;
+import dev.ghostbooking.server.building.entity.Building;
 import dev.ghostbooking.server.building.entity.Space;
 import dev.ghostbooking.server.building.repository.BuildingRepository;
 import dev.ghostbooking.server.building.repository.SpaceRepository;
@@ -43,19 +46,21 @@ public class SiteService {
 		this.clock = clock;
 	}
 
-	public List<BuildingResponse> buildings() {
-		Map<Long, Long> total = counts(spaces.countByFloor());
+	public List<BuildingSummaryResponse> getBuildings() {
+		return buildings.findSummaries();
+	}
 
-		return buildings.findAllWithFloors()
-			.stream()
-			.map(building -> new BuildingResponse(building.getId(), building.getName(), building.getArea(),
-					building.getMapX(), building.getMapY(), building.getKind(),
-					building.getFloors()
-						.stream()
-						.map(floor -> new BuildingResponse.FloorSummary(floor.getId(), floor.getName(), floor.getLevel(),
-								total.getOrDefault(floor.getId(), 0L)))
-						.toList()))
-			.toList();
+	public BuildingResponse getBuildingWithFloors(Long buildingId) {
+		Building building = buildings.findWithFloors(buildingId)
+			.orElseThrow(() -> new NotFoundException("Building", buildingId));
+		Map<Long, Map<Space.Type, Long>> counts = counts(spaces.countByFloorAndType(buildingId));
+
+		return new BuildingResponse(building.getId(), building.getName(), building.getArea(), building.getMapX(),
+				building.getMapY(), building.getKind(), building.getFloors().stream().map(floor -> {
+					var floorCounts = counts.getOrDefault(floor.getId(), Map.of());
+					return new BuildingResponse.FloorSummary(floor.getId(), floor.getName(), floor.getLevel(),
+							floorCounts.getOrDefault(Space.Type.ROOM, 0L), floorCounts.getOrDefault(Space.Type.DESK, 0L));
+				}).toList());
 	}
 
 	public List<SpaceSummaryResponse> allSpaces() {
@@ -76,6 +81,7 @@ public class SiteService {
 
 		return spacesList.stream().map(space -> {
 			var status = SpaceStatus.fromBookings(todayBookings.getOrDefault(space.getId(), List.of()), now);
+			
 			return new SpaceResponse(space.getId(), space.getName(), space.getType(), space.getCapacity(),
 					status.status(), status.changesAt(), status.description(clock.getZone()),
 					space.getSensor() != null);
@@ -114,10 +120,11 @@ public class SiteService {
 		return LocalDate.now(clock).plusDays(1).atStartOfDay(clock.getZone()).toInstant();
 	}
 
-	private static Map<Long, Long> counts(List<Object[]> rows) {
-		var map = new HashMap<Long, Long>();
+	/** [floor id, type, count] rows as floor id → type → count. */
+	private static Map<Long, Map<Space.Type, Long>> counts(List<Object[]> rows) {
+		var map = new HashMap<Long, Map<Space.Type, Long>>();
 		for (Object[] row : rows) {
-			map.put((Long) row[0], (Long) row[1]);
+			map.computeIfAbsent((Long) row[0], id -> new EnumMap<>(Space.Type.class)).put((Space.Type) row[1], (Long) row[2]);
 		}
 		return map;
 	}

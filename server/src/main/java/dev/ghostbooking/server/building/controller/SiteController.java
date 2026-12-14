@@ -8,12 +8,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import dev.ghostbooking.server.building.dto.BuildingResponse;
+import dev.ghostbooking.server.building.dto.BuildingSummaryResponse;
 import dev.ghostbooking.server.building.dto.SpaceDetailResponse;
 import dev.ghostbooking.server.building.dto.SpaceResponse;
 import dev.ghostbooking.server.building.dto.SpaceSummaryResponse;
 import dev.ghostbooking.server.building.service.SiteService;
 
-/** The site, read only: there is no screen to create buildings in the prototype. Needs a signed-in user. */
+/** The site, read only: there is no screen to create buildings in the prototype. Anyone can read it, signed in or not. */
 @RestController
 @RequestMapping("/api")
 public class SiteController {
@@ -24,10 +25,16 @@ public class SiteController {
 		this.site = site;
 	}
 
-	/** Site map: every building and its floors, with how many spaces are free now. */
+	/** Site map: every building, with how many floors and spaces it has. */
 	@GetMapping("/buildings")
-	public List<BuildingResponse> buildings() {
-		return site.buildings();
+	public List<BuildingSummaryResponse> buildings() {
+		return site.getBuildings();
+	}
+
+	/** Inside a building: its floors, with how many rooms and desks each has. */
+	@GetMapping("/buildings/{buildingId}")
+	public BuildingResponse building(@PathVariable Long buildingId) {
+		return site.getBuildingWithFloors(buildingId);
 	}
 
 	/** Floor plan: the floor's spaces with their status now, the booking happening now and their sensor. */

@@ -26,8 +26,12 @@ public interface SpaceRepository extends JpaRepository<Space, Long> {
 	@Query("select s from Space s join fetch s.floor f join fetch f.building left join fetch s.sensor where s.id = :id")
 	Optional<Space> findWithPlace(Long id);
 
-	/** How many spaces each floor has: [floor id, count]. */
-	@Query("select s.floor.id, count(s) from Space s group by s.floor.id")
-	List<Object[]> countByFloor();
+	/** How many rooms and desks each floor of a building has: [floor id, type, count]. */
+	@Query("""
+			select s.floor.id, s.type, count(s) from Space s
+			where s.floor.building.id = :buildingId
+			group by s.floor.id, s.type
+			""")
+	List<Object[]> countByFloorAndType(Long buildingId);
 
 }

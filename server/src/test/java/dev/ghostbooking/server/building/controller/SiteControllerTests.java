@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,7 +52,7 @@ class SiteControllerTests {
 
 	/** Euralille Tower and its Floor 1: rooms Agora and Bloom, desks D-101 to D-108. */
 	private Building euralille() {
-		return buildings.findAllWithFloors().getFirst();
+		return buildings.findWithFloors(buildings.findAll(Sort.by("id")).getFirst().getId()).orElseThrow();
 	}
 
 	private String floor1Spaces() {
@@ -61,17 +62,34 @@ class SiteControllerTests {
 	}
 
 	@Test
-	void buildingsComeWithTheirFloorsLowestFirst() throws Exception {
+	void buildingsComeWithHowManyFloorsAndSpacesTheyHave() throws Exception {
 		mvc.perform(get("/api/buildings"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.length()").value(6))
 			.andExpect(jsonPath("$[0].name").value("Euralille Tower"))
 			.andExpect(jsonPath("$[0].kind").value("TOWER"))
 			.andExpect(jsonPath("$[0].mapX").value(17))
-			.andExpect(jsonPath("$[0].floors.length()").value(5))
-			.andExpect(jsonPath("$[0].floors[0].level").value(1))
-			.andExpect(jsonPath("$[0].floors[4].level").value(5))
-			.andExpect(jsonPath("$[0].floors[0].spaces").value(10));
+			.andExpect(jsonPath("$[0].floors").value(5))
+			.andExpect(jsonPath("$[0].spaces").value(78));
+	}
+
+	@Test
+	void aBuildingComesWithItsFloorsLowestFirst() throws Exception {
+		mvc.perform(get("/api/buildings/" + euralille().getId()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.name").value("Euralille Tower"))
+			.andExpect(jsonPath("$.floors.length()").value(5))
+			.andExpect(jsonPath("$.floors[0].level").value(1))
+			.andExpect(jsonPath("$.floors[4].level").value(5))
+			.andExpect(jsonPath("$.floors[0].rooms").value(2))
+			.andExpect(jsonPath("$.floors[0].desks").value(8));
+	}
+
+	@Test
+	void anUnknownBuildingIsNotFound() throws Exception {
+		mvc.perform(get("/api/buildings/999999"))
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.message").value("Building 999999 not found."));
 	}
 
 	@Test
@@ -112,7 +130,7 @@ class SiteControllerTests {
 
 	@Test
 	void aFloorNotInThatBuildingHasNoSpaces() throws Exception {
-		long otherBuilding = buildings.findAllWithFloors().get(1).getId();
+		long otherBuilding = buildings.findAll(Sort.by("id")).get(1).getId();
 		long floor = euralille().getFloors().getFirst().getId();
 		mvc.perform(get("/api/buildings/" + otherBuilding + "/floors/" + floor + "/spaces"))
 			.andExpect(status().isOk())
@@ -134,6 +152,8 @@ class SiteControllerTests {
 	@Test
 	void anyoneCanReadTheSiteEvenWithABadToken() throws Exception {
 		mvc.perform(get("/api/buildings").header("Authorization", "Bearer expired.or.bad")).andExpect(status().isOk());
+		mvc.perform(get("/api/buildings/" + euralille().getId()).header("Authorization", "Bearer expired.or.bad"))
+			.andExpect(status().isOk());
 		mvc.perform(get(floor1Spaces()).header("Authorization", "Bearer expired.or.bad")).andExpect(status().isOk());
 	}
 
