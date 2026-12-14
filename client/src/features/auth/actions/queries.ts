@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { ApiError } from '../../shared/actions/api'
+import { reconnect } from '../../shared/actions/socket'
 import { clearToken, getToken, setToken } from '../../shared/actions/token'
 import { getMe, login, register, type AuthResponse, type User } from '.'
 
@@ -32,6 +33,7 @@ export function useMe() {
 // Returning the promise keeps the mutation pending until /me has refetched.
 function signIn(queryClient: QueryClient, { token }: AuthResponse) {
   setToken(token)
+  void reconnect()
   return queryClient.invalidateQueries({ queryKey: meKey })
 }
 
@@ -46,6 +48,7 @@ export function useLogout() {
   return useCallback(() => {
     clearToken()
     queryClient.setQueryData(meKey, null)
+    void reconnect()
   }, [queryClient])
 }
 

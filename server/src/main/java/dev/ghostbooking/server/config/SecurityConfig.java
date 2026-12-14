@@ -37,19 +37,19 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 public class SecurityConfig {
 
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+	SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationConverter roleConverter) throws Exception {
 		return http
 			.csrf(csrf -> csrf.disable())
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
 				.requestMatchers(SITE).permitAll()
-				.requestMatchers(HttpMethod.GET, "/api/health", "/api/bookings", "/api/stream").permitAll()
+				.requestMatchers(HttpMethod.GET, "/api/health", "/api/bookings", "/api/stream", "/ws").permitAll()
 				.requestMatchers("/error").permitAll()
 				.requestMatchers("/api/admin/**").hasRole("ADMIN")
 				.anyRequest().authenticated())
 			.oauth2ResourceServer(server -> server.bearerTokenResolver(siteIgnoresToken())
-				.jwt(jwt -> jwt.jwtAuthenticationConverter(roleConverter())))
+				.jwt(jwt -> jwt.jwtAuthenticationConverter(roleConverter)))
 			.httpBasic(basic -> basic.disable())
 			.formLogin(form -> form.disable())
 			.logout(logout -> logout.disable())
@@ -84,8 +84,9 @@ public class SecurityConfig {
 		return NimbusJwtDecoder.withSecretKey(key(properties)).macAlgorithm(MacAlgorithm.HS256).build();
 	}
 
-	/** The token's "role" claim becomes the ROLE_USER or ROLE_ADMIN authority. */
-	private static JwtAuthenticationConverter roleConverter() {
+	/** The token's "role" claim becomes the ROLE_USER or ROLE_ADMIN authority. Also used for WebSocket connections. */
+	@Bean
+	JwtAuthenticationConverter roleConverter() {
 		var authorities = new JwtGrantedAuthoritiesConverter();
 		authorities.setAuthoritiesClaimName("role");
 		authorities.setAuthorityPrefix("ROLE_");

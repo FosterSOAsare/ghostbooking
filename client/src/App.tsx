@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { RequireSignIn } from './features/auth/ui/protected'
+import { useSocket } from './features/shared/actions/socket'
 import { getVersion, subscribe } from './features/shared/data/store'
 import { Header } from './features/shared/ui/header'
 import { AdminBookings } from './pages/admin/bookings'
@@ -14,6 +15,7 @@ import { MapPage } from './pages/map'
 
 function App() {
   useSyncExternalStore(subscribe, getVersion)
+  useSocket()
 
   return (
     <>
