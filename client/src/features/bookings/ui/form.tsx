@@ -1,8 +1,8 @@
-import { motion } from 'motion/react'
 import { useState } from 'react'
 import { timeSlots } from '../../shared/data/time-slots'
 import type { BookableSpace, BookingModalProps } from '../types'
-import { clash, firstFree, toMinutes, toTime } from '../utils/time'
+import { clash, dayEnd, firstFree, nowInMinutes, toMinutes, toTime } from '../utils/time'
+import { Booked } from './booked'
 import { DayBar } from './day'
 
 const inputClass =
@@ -24,61 +24,42 @@ export function BookingForm({
   const [people, setPeople] = useState(space.seats ? Math.min(2, space.seats) : 1)
   const [title, setTitle] = useState('')
   const [booked, setBooked] = useState(false)
+  // Errors show once Confirm has been pressed, then follow each change.
+  const [submitted, setSubmitted] = useState(false)
+
+  // Only times from now on: start no earlier than now, end after the start.
+  const startSlots = timeSlots.slice(0, -1).filter((t) => toMinutes(t) >= nowInMinutes())
+  const endSlots = timeSlots.slice(1).filter((t) => toMinutes(t) > toMinutes(start))
+
+  // A start at or past the end would leave End on a time it no longer lists, so End moves to an hour later.
+  const changeStart = (next: string) => {
+    setStart(next)
+    if (toMinutes(end) <= toMinutes(next)) setEnd(toTime(Math.min(toMinutes(next) + 60, dayEnd)))
+  }
 
   const isRoom = space.type === 'ROOM'
   const taken = clash(space.taken, toMinutes(start), toMinutes(end))
   const timeError =
-    toMinutes(end) <= toMinutes(start)
-      ? 'End must be after start.'
-      : taken
-        ? `${space.name} is already booked ${taken.replace('-', '–')}.`
-        : null
-  const peopleError =
-    isRoom && space.seats && people > space.seats ? `${space.name} only has ${space.seats} seats.` : null
-  const canBook = !timeError && !peopleError && people > 0
+    toMinutes(start) < nowInMinutes()? `${start} has already passed. Pick a later start.`
+      : toMinutes(end) <= toMinutes(start) ? 'End must be after start.' : taken ? `${space.name} is already booked ${taken.replace('-', '-')}.`: null;
 
-  if (booked) {
-    return (
-      <div className="p-8 text-center md:p-10">
-        <motion.span
-          className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white"
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ type: 'spring', stiffness: 300, damping: 15 }}
-        >
-          <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
-            <path d="M5 12.5l4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </motion.span>
-        <p className="eyebrow mt-6 text-primary">Booked</p>
-        <h2 id="booking-title" className="mt-2 text-3xl">
-          {space.name}
-        </h2>
-        <p className="mt-2 text-sm text-gray-600">
-          Today · {start}-{end}
-          {isRoom && ` · ${people} ${people === 1 ? 'person' : 'people'}`}
-        </p>
-        {title && <p className="mt-1 text-sm text-gray-500">“{title}”</p>}
-        <p className="mx-auto mt-6 max-w-sm border-l-2 border-amber-500 bg-amber-50 p-4 text-left text-sm text-amber-900">
-          Check in by {toTime(toMinutes(start) + 15)}, by sensor or QR code, or the {isRoom ? 'room' : 'desk'} is
-          released for someone else.
-        </p>
-        <button
-          type="button"
-          onClick={onClose}
-          className="mt-8 w-full bg-primary px-7 py-4 text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:bg-black"
-        >
-          Done
-        </button>
-      </div>
-    )
-  }
+  const peopleError = !isRoom
+    ? null
+    : !(people >= 1)
+      ? 'At least 1 person.'
+      : space.seats && people > space.seats
+        ? `${space.name} only has ${space.seats} seats.`
+        : null
+  const canBook = !timeError && !peopleError
+
+  if (booked) return <Booked space={space} start={start} end={end} people={people} title={title} onClose={onClose} />
 
   return (
     <form
       className="p-8 md:p-10"
       onSubmit={(e) => {
         e.preventDefault()
+        setSubmitted(true)
         if (!canBook) return
         onConfirm({ start, end })
         setBooked(true)
@@ -116,8 +97,8 @@ export function BookingForm({
             <label htmlFor="booking-start" className={labelClass}>
               Start
             </label>
-            <select id="booking-start" value={start} onChange={(e) => setStart(e.target.value)} className={inputClass}>
-              {timeSlots.slice(0, -1).map((t) => (
+            <select id="booking-start" value={start} onChange={(e) => changeStart(e.target.value)} className={inputClass}>
+              {startSlots.map((t) => (
                 <option key={t}>{t}</option>
               ))}
             </select>
@@ -127,14 +108,14 @@ export function BookingForm({
               End
             </label>
             <select id="booking-end" value={end} onChange={(e) => setEnd(e.target.value)} className={inputClass}>
-              {timeSlots.slice(1).map((t) => (
+              {endSlots.map((t) => (
                 <option key={t}>{t}</option>
               ))}
             </select>
           </div>
         </div>
 
-        {timeError && <p className="text-sm text-primary">{timeError}</p>}
+        {submitted && timeError && <p className="text-sm text-primary">{timeError}</p>}
 
         {isRoom && (
           <div>
@@ -150,7 +131,7 @@ export function BookingForm({
               onChange={(e) => setPeople(Number(e.target.value))}
               className={inputClass}
             />
-            {peopleError ? (
+            {submitted && peopleError ? (
               <p className="mt-2 text-sm text-primary">{peopleError}</p>
             ) : (
               <p className="mt-2 text-xs text-gray-500">Up to {space.seats} people.</p>
@@ -184,8 +165,7 @@ export function BookingForm({
         </button>
         <button
           type="submit"
-          disabled={!canBook}
-          className="flex-[2] bg-primary px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:bg-black disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex-[2] bg-primary px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:bg-black"
         >
           Confirm booking
         </button>
