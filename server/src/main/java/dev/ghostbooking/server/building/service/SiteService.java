@@ -53,11 +53,13 @@ public class SiteService {
 	public BuildingResponse getBuildingWithFloors(Long buildingId) {
 		Building building = buildings.findWithFloors(buildingId)
 			.orElseThrow(() -> new NotFoundException("Building", buildingId));
-		Map<Long, Map<Space.Type, Long>> counts = counts(spaces.countByFloorAndType(buildingId));
+			
+		Map<Long, Map<Space.Type, Long>> spaceCountsByFloor = toCountsByFloor(spaces.countByFloorAndType(buildingId));
 
 		return new BuildingResponse(building.getId(), building.getName(), building.getArea(), building.getMapX(),
+		// Map floors , get details as well the count of rooms and desks for each floor
 				building.getMapY(), building.getKind(), building.getFloors().stream().map(floor -> {
-					var floorCounts = counts.getOrDefault(floor.getId(), Map.of());
+					var floorCounts = spaceCountsByFloor.getOrDefault(floor.getId(), Map.of());
 					return new BuildingResponse.FloorSummary(floor.getId(), floor.getName(), floor.getLevel(),
 							floorCounts.getOrDefault(Space.Type.ROOM, 0L), floorCounts.getOrDefault(Space.Type.DESK, 0L));
 				}).toList());
@@ -121,7 +123,7 @@ public class SiteService {
 	}
 
 	/** [floor id, type, count] rows as floor id → type → count. */
-	private static Map<Long, Map<Space.Type, Long>> counts(List<Object[]> rows) {
+	private static Map<Long, Map<Space.Type, Long>> toCountsByFloor(List<Object[]> rows) {
 		var map = new HashMap<Long, Map<Space.Type, Long>>();
 		for (Object[] row : rows) {
 			map.computeIfAbsent((Long) row[0], id -> new EnumMap<>(Space.Type.class)).put((Space.Type) row[1], (Long) row[2]);
