@@ -1,0 +1,160 @@
+package dev.ghostbooking.server.booking.service;
+
+import java.sql.SQLException;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import dev.ghostbooking.server.auth.exception.AccountNotFoundException;
+import dev.ghostbooking.server.booking.dto.BookingRequest;
+import dev.ghostbooking.server.booking.dto.BookingResponse;
+import dev.ghostbooking.server.booking.entity.Booking;
+import dev.ghostbooking.server.booking.event.BookingChanged;
+import dev.ghostbooking.server.booking.repository.BookingRepository;
+import dev.ghostbooking.server.building.repository.SpaceRepository;
+import dev.ghostbooking.server.common.exception.ApiException;
+import dev.ghostbooking.server.common.exception.NotFoundException;
+import dev.ghostbooking.server.user.repository.AppUserRepository;
+
+@Service
+public class BookingService {
+
+	/** Check-in opens at the start and closes this long after. */
+	static final Duration CHECK_IN_WINDOW = Duration.ofMinutes(15);
+
+	private final BookingRepository bookings;
+
+	private final SpaceRepository spaces;
+
+	private final AppUserRepository users;
+
+	private final ApplicationEventPublisher events;
+
+	private final Clock clock;
+
+	private final DateTimeFormatter time;
+
+	public BookingService(BookingRepository bookings, SpaceRepository spaces, AppUserRepository users,
+			ApplicationEventPublisher events, Clock clock) {
+		this.bookings = bookings;
+		this.spaces = spaces;
+		this.users = users;
+		this.events = events;
+		this.clock = clock;
+		this.time = DateTimeFormatter.ofPattern("HH:mm").withZone(clock.getZone());
+	}
+
+	/** Everyone's active bookings today, earliest first. */
+	@Transactional(readOnly = true)
+	public List<BookingResponse> today() {
+		LocalDate today = LocalDate.now(clock);
+		Instant from = today.atStartOfDay(clock.getZone()).toInstant();
+		Instant to = today.plusDays(1).atStartOfDay(clock.getZone()).toInstant();
+		return bookings.findAllOverlapping(BookingRepository.ACTIVE, from, to)
+			.stream()
+			.map(BookingResponse::from)
+			.toList();
+	}
+
+	@Transactional
+	public BookingResponse create(String username, BookingRequest request) {
+		if (!request.endAt().isAfter(request.startAt())) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "End must be after start.");
+		}
+		if (!request.endAt().isAfter(clock.instant())) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "This time has already passed.");
+		}
+		var space = spaces.findWithPlace(request.spaceId())
+			.orElseThrow(() -> new NotFoundException("Space", request.spaceId()));
+		var user = users.findByUsername(username).orElseThrow(AccountNotFoundException::new);
+
+		Booking booking;
+		try {
+			booking = bookings.saveAndFlush(new Booking(space, user, request.startAt(), request.endAt()));
+		}
+		catch (DataIntegrityViolationException ex) {
+			if (isOverlap(ex)) {
+				throw new ApiException(HttpStatus.CONFLICT,
+						"Someone already booked " + space.getName() + " for part of that time.");
+			}
+			throw ex;
+		}
+		changed(booking);
+		return BookingResponse.from(booking);
+	}
+
+	/** Only a booking nobody has checked in to yet. It is deleted: it never happened. */
+	@Transactional
+	public void cancel(String username, Long id) {
+		Booking booking = own(username, id);
+		if (booking.getStatus() != Booking.Status.BOOKED) {
+			throw new ApiException(HttpStatus.CONFLICT, "Only a booking you have not checked in to can be cancelled.");
+		}
+		bookings.delete(booking);
+		changed(booking);
+	}
+
+	/** Checking in from the app counts as a QR check-in: the person says they are there. */
+	@Transactional
+	public BookingResponse checkIn(String username, Long id) {
+		Booking booking = own(username, id);
+		if (booking.getStatus() != Booking.Status.BOOKED) {
+			throw new ApiException(HttpStatus.CONFLICT, "This booking is already checked in or over.");
+		}
+		Instant now = clock.instant();
+		if (now.isBefore(booking.getStartAt())) {
+			throw new ApiException(HttpStatus.CONFLICT,
+					"Check-in opens at " + time.format(booking.getStartAt()) + ".");
+		}
+		Instant closes = booking.getStartAt().plus(CHECK_IN_WINDOW);
+		if (!now.isBefore(closes)) {
+			throw new ApiException(HttpStatus.CONFLICT, "Check-in closed at " + time.format(closes) + ".");
+		}
+		booking.checkIn(now, Booking.CheckInSource.QR);
+		changed(booking);
+		return BookingResponse.from(booking);
+	}
+
+	@Transactional
+	public BookingResponse checkOut(String username, Long id) {
+		Booking booking = own(username, id);
+		if (booking.getStatus() != Booking.Status.CHECKED_IN) {
+			throw new ApiException(HttpStatus.CONFLICT, "Only a checked-in booking can be checked out.");
+		}
+		booking.end(clock.instant());
+		changed(booking);
+		return BookingResponse.from(booking);
+	}
+
+	private Booking own(String username, Long id) {
+		Booking booking = bookings.findWithDetails(id).orElseThrow(() -> new NotFoundException("Booking", id));
+		if (!booking.getUser().getUsername().equals(username)) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "This is not your booking.");
+		}
+		return booking;
+	}
+
+	private void changed(Booking booking) {
+		events.publishEvent(new BookingChanged(booking.getId(), booking.getSpace().getId()));
+	}
+
+	/** 23P01 is PostgreSQL's exclusion_violation: booking_no_overlap in V1__create_tables.sql. */
+	private static boolean isOverlap(Throwable ex) {
+		for (Throwable t = ex; t != null; t = t.getCause()) {
+			if (t instanceof SQLException sql && "23P01".equals(sql.getSQLState())) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+}
