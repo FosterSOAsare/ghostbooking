@@ -7,9 +7,11 @@ import { useAuth } from '../features/shared/context/auth'
 import { todaysBookings } from '../features/shared/data/bookings'
 import { findSpace } from '../features/shared/data/buildings'
 import { addBooking } from '../features/shared/data/store'
+import { useClock } from '../features/shared/utils/clock'
 
 export function Bookings() {
   const { user, openSignIn } = useAuth()
+  const time = useClock()
   // ?space=D-04 opens the booking modal for that space (the map's "Book this space" links here).
   // An empty ?space= is "New booking": the modal opens and asks for a space first.
   const [searchParams, setSearchParams] = useSearchParams()
@@ -55,7 +57,7 @@ export function Bookings() {
           </p>
         </div>
         <div className="flex items-center gap-6">
-          <p className="eyebrow text-gray-400">Now · 10:20</p>
+          <p className="eyebrow text-gray-400">Now · {time}</p>
           <button
             type="button"
             onClick={() => setSpace('')}

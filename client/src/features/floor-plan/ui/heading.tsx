@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
+import { useClock } from '../../shared/utils/clock'
 import { useFloorPlan } from '../context/floor-plan'
 
 const crumb = 'eyebrow cursor-pointer transition-colors hover:text-primary'
@@ -8,6 +9,7 @@ export function Heading() {
   const { building, floor, openBuilding, openFloor } = useFloorPlan()
   const onLocations = () => openBuilding(null)
   const onBuilding = () => openFloor(null)
+  const time = useClock()
 
   return (
     <div className="flex flex-col gap-6 border-b border-gray-200 pb-8 md:flex-row md:items-end md:justify-between">
@@ -59,7 +61,7 @@ export function Heading() {
       </div>
       <p className="eyebrow flex items-center gap-2 text-gray-400">
         <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />
-        Live · 10:20
+        Live · {time}
       </p>
     </div>
   )
