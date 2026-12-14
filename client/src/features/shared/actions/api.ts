@@ -1,6 +1,7 @@
 import { getToken } from './token'
 
-// Requests to the Spring server. In development Vite forwards /api to localhost:8080 (vite.config.ts).
+// Requests to the Spring server: /api on this site (Vite forwards it in development), or VITE_API_URL from .env.
+const base = import.meta.env.VITE_API_URL || '/api'
 
 /** A failed request. The message is ready to show to the user. */
 export class ApiError extends Error {
@@ -27,7 +28,7 @@ export async function api<T>(path: string, { method, body, signal }: Options = {
   const token = getToken()
   let res: Response
   try {
-    res = await fetch(`/api${path}`, {
+    res = await fetch(`${base}${path}`, {
       method: method ?? (hasBody ? 'POST' : 'GET'),
       headers: {
         Accept: 'application/json',
