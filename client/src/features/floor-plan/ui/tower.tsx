@@ -1,5 +1,4 @@
 import { motion } from 'motion/react'
-import { stateOf } from '../../shared/data/availability'
 import type { Floor } from '../../shared/data/floors'
 
 interface Props {
@@ -26,7 +25,6 @@ export function Tower({ floors, selectedId, onSelect }: Props) {
         {/* Floors appear from the ground up */}
         {topDown.map((floor, i) => {
           const selected = floor.id === selectedId
-          const available = floor.spaces.filter((s) => stateOf(s) === 'AVAILABLE').length
           const rooms = floor.spaces.filter((s) => s.type === 'ROOM').length
           const desks = floor.spaces.length - rooms
 
@@ -47,13 +45,8 @@ export function Tower({ floors, selectedId, onSelect }: Props) {
               {selected && (
                 <motion.span layoutId="floor-marker" className="absolute inset-y-0 left-0 w-1 bg-primary" />
               )}
-              <span className="flex items-baseline justify-between gap-3">
-                <span className={`font-marcellus text-xl ${selected ? 'text-primary' : 'text-gray-900'}`}>
-                  {floor.name}
-                </span>
-                <span className="text-xs text-gray-500">
-                  <span className="font-semibold text-gray-900">{available}</span> available
-                </span>
+              <span className={`block font-marcellus text-xl ${selected ? 'text-primary' : 'text-gray-900'}`}>
+                {floor.name}
               </span>
               <span className="eyebrow mt-1 block text-gray-400">
                 {rooms} rooms · {desks} desks

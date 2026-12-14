@@ -1,6 +1,7 @@
 package dev.ghostbooking.server.config;
 
 import java.util.Base64;
+import java.util.stream.Stream;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -20,7 +21,12 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 /**
  * Stateless token auth: register and login return a signed JWT, and every other request sends it as a Bearer
@@ -37,15 +43,29 @@ public class SecurityConfig {
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+				.requestMatchers(SITE).permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/health", "/api/bookings", "/api/stream").permitAll()
 				.requestMatchers("/error").permitAll()
 				.requestMatchers("/api/admin/**").hasRole("ADMIN")
 				.anyRequest().authenticated())
-			.oauth2ResourceServer(server -> server.jwt(jwt -> jwt.jwtAuthenticationConverter(roleConverter())))
+			.oauth2ResourceServer(server -> server.bearerTokenResolver(siteIgnoresToken())
+				.jwt(jwt -> jwt.jwtAuthenticationConverter(roleConverter())))
 			.httpBasic(basic -> basic.disable())
 			.formLogin(form -> form.disable())
 			.logout(logout -> logout.disable())
 			.build();
+	}
+
+	/** Buildings, floors and spaces: anyone can read them, signed in or not. */
+	private static final RequestMatcher SITE = new OrRequestMatcher(
+			Stream.of("/api/buildings", "/api/floors/*/spaces", "/api/spaces", "/api/spaces/*")
+				.map(path -> (RequestMatcher) PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, path))
+				.toList());
+
+	/** An expired token left in the browser would otherwise make these public reads fail with 401. */
+	private static BearerTokenResolver siteIgnoresToken() {
+		var resolver = new DefaultBearerTokenResolver();
+		return request -> SITE.matches(request) ? null : resolver.resolve(request);
 	}
 
 	/** bcrypt, the same format as the seeded accounts. */

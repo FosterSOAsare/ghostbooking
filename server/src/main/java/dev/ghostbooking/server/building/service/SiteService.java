@@ -18,8 +18,8 @@ import dev.ghostbooking.server.building.dto.BuildingResponse;
 import dev.ghostbooking.server.building.dto.SpaceDetailResponse;
 import dev.ghostbooking.server.building.dto.SpaceResponse;
 import dev.ghostbooking.server.building.dto.SpaceSummaryResponse;
-import dev.ghostbooking.server.building.entity.Building;
 import dev.ghostbooking.server.building.entity.Space;
+import dev.ghostbooking.server.building.repository.BuildingRepository;
 import dev.ghostbooking.server.building.repository.FloorRepository;
 import dev.ghostbooking.server.building.repository.SpaceRepository;
 import dev.ghostbooking.server.common.exception.NotFoundException;
@@ -29,6 +29,8 @@ import dev.ghostbooking.server.sensor.repository.SensorRepository;
 @Service
 @Transactional(readOnly = true)
 public class SiteService {
+
+	private final BuildingRepository buildings;
 
 	private final FloorRepository floors;
 
@@ -40,8 +42,9 @@ public class SiteService {
 
 	private final Clock clock;
 
-	public SiteService(FloorRepository floors, SpaceRepository spaces, BookingRepository bookings,
-			SensorRepository sensors, Clock clock) {
+	public SiteService(BuildingRepository buildings, FloorRepository floors, SpaceRepository spaces,
+			BookingRepository bookings, SensorRepository sensors, Clock clock) {
+		this.buildings = buildings;
 		this.floors = floors;
 		this.spaces = spaces;
 		this.bookings = bookings;
@@ -51,19 +54,16 @@ public class SiteService {
 
 	public List<BuildingResponse> buildings() {
 		Map<Long, Long> total = counts(spaces.countByFloor());
-		Map<Long, Long> taken = counts(bookings.countTakenByFloor(BookingRepository.ACTIVE, clock.instant()));
 
-		var byBuilding = new LinkedHashMap<Building, List<BuildingResponse.FloorSummary>>();
-		for (var floor : floors.findAllWithBuilding()) {
-			long count = total.getOrDefault(floor.getId(), 0L);
-			byBuilding.computeIfAbsent(floor.getBuilding(), b -> new java.util.ArrayList<>())
-				.add(new BuildingResponse.FloorSummary(floor.getId(), floor.getName(), floor.getLevel(), count,
-						count - taken.getOrDefault(floor.getId(), 0L)));
-		}
-		return byBuilding.entrySet()
+		return buildings.findAllWithFloors()
 			.stream()
-			.map(e -> new BuildingResponse(e.getKey().getId(), e.getKey().getName(), e.getKey().getArea(),
-					e.getKey().getMapX(), e.getKey().getMapY(), e.getKey().getKind(), e.getValue()))
+			.map(building -> new BuildingResponse(building.getId(), building.getName(), building.getArea(),
+					building.getMapX(), building.getMapY(), building.getKind(),
+					building.getFloors()
+						.stream()
+						.map(floor -> new BuildingResponse.FloorSummary(floor.getId(), floor.getName(), floor.getLevel(),
+								total.getOrDefault(floor.getId(), 0L)))
+						.toList()))
 			.toList();
 	}
 

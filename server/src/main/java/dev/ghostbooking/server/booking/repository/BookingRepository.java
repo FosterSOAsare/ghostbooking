@@ -38,12 +38,4 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 			""")
 	Optional<Booking> findWithDetails(Long id);
 
-	/** How many spaces on each floor have an active booking at this moment: [floor id, count]. */
-	@Query("""
-			select b.space.floor.id, count(distinct b.space.id) from Booking b
-			where b.status in :statuses and b.startAt <= :at and b.endAt > :at
-			group by b.space.floor.id
-			""")
-	List<Object[]> countTakenByFloor(Collection<Booking.Status> statuses, Instant at);
-
 }
