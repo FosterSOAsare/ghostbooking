@@ -1,10 +1,10 @@
 import { motion } from 'motion/react'
-import type { Floor } from '../../shared/data/floors'
+import type { FloorSummary } from '../actions'
 
 interface Props {
-  floors: Floor[]
-  selectedId: string | null
-  onSelect: (id: string) => void
+  floors: FloorSummary[]
+  selectedId: number | null
+  onSelect: (id: number) => void
 }
 
 export function Tower({ floors, selectedId, onSelect }: Props) {
@@ -25,8 +25,6 @@ export function Tower({ floors, selectedId, onSelect }: Props) {
         {/* Floors appear from the ground up */}
         {topDown.map((floor, i) => {
           const selected = floor.id === selectedId
-          const rooms = floor.spaces.filter((s) => s.type === 'ROOM').length
-          const desks = floor.spaces.length - rooms
 
           return (
             <motion.button
@@ -49,7 +47,7 @@ export function Tower({ floors, selectedId, onSelect }: Props) {
                 {floor.name}
               </span>
               <span className="eyebrow mt-1 block text-gray-400">
-                {rooms} rooms · {desks} desks
+                {floor.rooms} rooms · {floor.desks} desks
               </span>
             </motion.button>
           )

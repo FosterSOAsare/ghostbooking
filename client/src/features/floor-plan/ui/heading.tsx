@@ -1,18 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react'
-import type { Building } from '../../shared/data/buildings'
-import type { Floor } from '../../shared/data/floors'
-
-interface Props {
-  building: Building | null
-  floor: Floor | null
-  onLocations: () => void
-  onBuilding: () => void
-}
+import { useFloorPlan } from '../context/floor-plan'
 
 const crumb = 'eyebrow cursor-pointer transition-colors hover:text-primary'
 
 /** Breadcrumb (Locations › building › floor), title and intro of the map. */
-export function Heading({ building, floor, onLocations, onBuilding }: Props) {
+export function Heading() {
+  const { building, floor, openBuilding, openFloor } = useFloorPlan()
+  const onLocations = () => openBuilding(null)
+  const onBuilding = () => openFloor(null)
+
   return (
     <div className="flex flex-col gap-6 border-b border-gray-200 pb-8 md:flex-row md:items-end md:justify-between">
       <div>

@@ -1,16 +1,13 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect } from 'react'
-import type { Space } from '../../shared/data/floors'
+import { useCallback, useEffect } from 'react'
+import { useFloorPlan } from '../context/floor-plan'
 import { Details } from './details'
 
-interface Props {
-  space: Space | null
-  onClose: () => void
-  onBook: (space: Space) => void
-}
+/** Slides the open space's details in from the right. Escape or a click outside closes it. */
+export function Drawer() {
+  const { space, openSpace, book } = useFloorPlan()
+  const onClose = useCallback(() => openSpace(null), [openSpace])
 
-/** Slides the space details in from the right. Escape or a click outside closes it. */
-export function Drawer({ space, onClose, onBook }: Props) {
   useEffect(() => {
     if (!space) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -48,7 +45,7 @@ export function Drawer({ space, onClose, onBook }: Props) {
             >
               Close ✕
             </button>
-            <Details space={space} onBook={() => onBook(space)} />
+            <Details space={space} onBook={() => book(space)} />
           </motion.div>
         </>
       )}

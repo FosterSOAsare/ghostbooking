@@ -1,19 +1,19 @@
 import { motion } from 'motion/react'
-import type { Building as BuildingData } from '../../shared/data/buildings'
+import type { Building as BuildingData } from '../actions'
 import { parks, trees } from '../../shared/data/site'
 import { Building } from './building'
 
 interface Props {
   buildings: BuildingData[]
-  onSelect: (id: string) => void
+  onSelect: (id: number) => void
 }
 
 /** A curved walkway between two buildings, in the canvas's 0-100 coordinates. Each bends its own way. */
 function pathBetween(a: BuildingData, b: BuildingData, i: number) {
   const bend = [14, -10, 18, -16, 9][i % 5]
-  const cx = (a.x + b.x) / 2 + bend / 2
-  const cy = (a.y + b.y) / 2 - bend
-  return `M ${a.x} ${a.y} Q ${cx} ${cy} ${b.x} ${b.y}`
+  const cx = (a.mapX + b.mapX) / 2 + bend / 2
+  const cy = (a.mapY + b.mapY) / 2 - bend
+  return `M ${a.mapX} ${a.mapY} Q ${cx} ${cy} ${b.mapX} ${b.mapY}`
 }
 
 export function Site({ buildings, onSelect }: Props) {
