@@ -1,6 +1,8 @@
+import { Suspense } from 'react'
 import { Outlet } from 'react-router'
 import { AdminTabs } from '../../features/admin/ui/tabs'
 import { RequireSignIn } from '../../features/auth/ui/protected'
+import { Loading } from '../../features/shared/ui/loading'
 import { NotFound } from '../../features/shared/ui/not-found'
 
 /** Shared frame for the admin pages: the section name and its tabs. Only admins get in. */
@@ -13,7 +15,10 @@ export function AdminLayout() {
             <p className="eyebrow text-primary">Admin</p>
             <AdminTabs />
             <div className="mt-10">
-              <Outlet />
+              {/* The tabs stay while a page's code downloads */}
+              <Suspense fallback={<Loading label="Loading page" />}>
+                <Outlet />
+              </Suspense>
             </div>
           </main>
         ) : (
