@@ -36,7 +36,7 @@ public class BookingService {
 	/** PostgreSQL's exclusion_violation: booking_no_overlap in V1. */
 	private static final String OVERLAP = "23P01";
 
-	/** PostgreSQL's unique_violation: booking_one_per_space_a_day in V4. */
+	/** PostgreSQL's unique_violation: booking_one_active_per_space_a_day in V5. */
 	private static final String DUPLICATE = "23505";
 
 	private final BookingRepository bookings;
@@ -98,7 +98,7 @@ public class BookingService {
 			}
 			if (hasSqlState(ex, DUPLICATE)) {
 				throw new ApiException(HttpStatus.CONFLICT,
-						"You can book " + space.getName() + " once a day, and you already have.");
+						"You already have a booking of " + space.getName() + " that day.");
 			}
 			throw ex;
 		}
@@ -184,6 +184,16 @@ public class BookingService {
 		Instant now = clock.instant();
 		for (Booking booking : bookings.findMissed(now.minus(CHECK_IN_WINDOW))) {
 			booking.release(now);
+			publishChange(booking);
+		}
+	}
+
+	/** Ends checked-in bookings whose time is over, so the person can book the space again. */
+	@Scheduled(cron = "1 0/15 * * * *")
+	@Transactional
+	public void endFinished() {
+		for (Booking booking : bookings.findFinished(clock.instant())) {
+			booking.end(booking.getEndAt());
 			publishChange(booking);
 		}
 	}

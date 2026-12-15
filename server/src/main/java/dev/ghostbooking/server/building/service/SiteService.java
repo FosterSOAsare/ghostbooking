@@ -130,7 +130,7 @@ public class SiteService {
 
 	// A person books a handful of spaces a day, so these are filtered and paged here rather than in the query.
 	private List<SpaceResponse> userSpaces(String username) {
-		// One booking per space: a person can book a space once a day.
+		// One booking per space: a person has at most one active booking of a space a day.
 		List<Booking> yours = bookings.findUserOverlapping(username, BookingRepository.ACTIVE, startOfToday(),
 				startOfTomorrow());
 

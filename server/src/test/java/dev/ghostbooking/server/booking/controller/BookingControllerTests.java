@@ -150,6 +150,40 @@ class BookingControllerTests {
 	}
 
 	@Test
+	void aPersonCanHaveOneActiveBookingOfASpaceADay() throws Exception {
+		// Far ahead, so the whole day is free and the hour the test runs at doesn't matter.
+		Instant morning = Instant.parse("2040-01-16T09:00:00Z");
+		Instant afternoon = Instant.parse("2040-01-16T14:00:00Z");
+		Duration hour = Duration.ofHours(1);
+		long space = freeSpace(morning, afternoon);
+		String lea = tokenFor("lea");
+
+		book(lea, space, morning, morning.plus(hour)).andExpect(status().isCreated());
+		// Someone else that day, and the same person the next day, are fine.
+		book(tokenFor("hugo"), space, afternoon, afternoon.plus(hour)).andExpect(status().isCreated());
+		book(lea, space, morning.plus(Duration.ofDays(1)), morning.plus(Duration.ofDays(1)).plus(hour))
+			.andExpect(status().isCreated());
+		// Last: the failed insert aborts the test's transaction.
+		book(lea, space, afternoon.plus(hour), afternoon.plus(hour).plus(hour)).andExpect(status().isConflict())
+			.andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("You already have a booking of")));
+	}
+
+	@Test
+	void aSpaceCanBeBookedAgainAfterCheckingOut() throws Exception {
+		Instant from = now.minus(Duration.ofMinutes(5));
+		Instant to = now.plus(Duration.ofHours(1));
+		long space = freeSpace(from, to);
+		String lea = tokenFor("lea");
+		String booking = "/api/bookings/" + id(book(lea, space, from, to));
+		mvc.perform(post(booking + "/check-in").header("Authorization", "Bearer " + lea)).andExpect(status().isOk());
+		mvc.perform(post(booking + "/check-out").header("Authorization", "Bearer " + lea)).andExpect(status().isOk());
+		// The requests share the test's transaction, so the check-out isn't sent by a commit as it is in the app.
+		bookings.flush();
+
+		book(lea, space, from, to).andExpect(status().isCreated());
+	}
+
+	@Test
 	void checkInOpensAtTheStart() throws Exception {
 		Instant from = now.plus(Duration.ofHours(1));
 		Instant to = from.plus(Duration.ofHours(1));
