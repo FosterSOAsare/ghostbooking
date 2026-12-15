@@ -1,9 +1,13 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getBuildingSensors, getSensorCounts, getStats, sendUplink } from '.'
 
 /** The dashboard's numbers. Under 'spaces' so live updates fetch them again. */
-export function useStats() {
-  return useQuery({ queryKey: ['spaces', 'admin-stats'], queryFn: ({ signal }) => getStats(signal) })
+export function useStats(days: number) {
+  return useQuery({
+    queryKey: ['spaces', 'admin-stats', days],
+    queryFn: ({ signal }) => getStats(days, signal),
+    placeholderData: keepPreviousData,
+  })
 }
 
 /** Every sensor in a building. Under 'spaces' so live updates and booking changes fetch it again too. */

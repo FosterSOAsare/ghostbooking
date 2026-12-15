@@ -41,22 +41,25 @@ public class StatsService {
 		this.clock = clock;
 	}
 
-	public StatsResponse getStats() {
+	public StatsResponse getStats(int days) {
 		LocalDate today = LocalDate.now(clock);
-		List<Booking> todaysBookings = bookings.findStartingBetween(today.atStartOfDay(clock.getZone()).toInstant(),
+		Instant todayStart = today.atStartOfDay(clock.getZone()).toInstant();
+		List<Booking> periodBookings = bookings.findStartingBetween(
+				today.minusDays(days - 1).atStartOfDay(clock.getZone()).toInstant(),
 				today.plusDays(1).atStartOfDay(clock.getZone()).toInstant());
+		List<Booking> todaysBookings = periodBookings.stream().filter(b -> !b.getStartAt().isBefore(todayStart)).toList();
 
-		return new StatsResponse(toBookingStats(todaysBookings), site.getBuildingStats(), sensors.count(),
+		return new StatsResponse(toBookingStats(periodBookings), site.getBuildingStats(), sensors.count(),
 				toDay(todaysBookings, today));
 	}
 
-	private StatsResponse.BookingStats toBookingStats(List<Booking> todaysBookings) {
+	private StatsResponse.BookingStats toBookingStats(List<Booking> periodBookings) {
 		Instant now = clock.instant();
 		long checkedIn = 0;
 		long released = 0;
 		long waiting = 0;
 		long later = 0;
-		for (Booking booking : todaysBookings) {
+		for (Booking booking : periodBookings) {
 			switch (booking.getStatus()) {
 				case CHECKED_IN, ENDED -> checkedIn++;
 				case RELEASED -> released++;

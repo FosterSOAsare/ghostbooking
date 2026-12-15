@@ -4,12 +4,12 @@ import java.util.List;
 
 import dev.ghostbooking.server.building.dto.BuildingStatsResponse;
 
-/** The admin dashboard: today's bookings, every building now, and how many spaces have a sensor. */
+/** The admin dashboard: the period's bookings, every building now, how many spaces have a sensor, and today's slots. */
 public record StatsResponse(BookingStats bookings, List<BuildingStatsResponse> buildings, long sensors,
 		List<DaySlot> day) {
 
 	/**
-	 * Every booking that starts today is in exactly one: someone came, released as nobody did, started and still
+	 * Every booking that starts in the period is in exactly one: someone came, released as nobody did, started and still
 	 * waiting for someone, or not started yet. Cancelled ones are deleted, so they are not counted.
 	 */
 	public record BookingStats(long checkedIn, long released, long waiting, long later) {

@@ -51,18 +51,19 @@ export interface BuildingStats {
 
 /** The dashboard's numbers. */
 export interface Stats {
-  /** Every booking that starts today is in exactly one. Cancelled ones are not kept. */
+  /** Every booking that starts in the chosen period is in exactly one. Cancelled ones are not kept. */
   bookings: { checkedIn: number; released: number; waiting: number; later: number }
   buildings: BuildingStats[]
   /** How many spaces have a sensor. */
   sensors: number
-  /** How many spaces are booked at each quarter hour of the day, "08:00" to "20:00". */
+  /** How many spaces are booked at each quarter hour of today, "08:00" to "20:00". */
   day: { time: string; spaces: number }[]
 }
 
 // All need a signed-in admin.
 
-export const getStats = (signal?: AbortSignal) => api<Stats>('/admin/stats', { signal })
+/** `days` counts today: 7 is today and the six days before it. */
+export const getStats = (days: number, signal?: AbortSignal) => api<Stats>(`/admin/stats?days=${days}`, { signal })
 
 export const getBuildingSensors = (buildingId: number, signal?: AbortSignal) =>
   api<Sensor[]>(`/admin/buildings/${buildingId}/sensors`, { signal })
