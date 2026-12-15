@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { SpaceState } from '../../shared/data/states'
-import { createBooking, getSpace, getSpacesWithStatus, getSpaceStats } from '.'
+import { cancelBooking, createBooking, getSpace, getSpacesWithStatus, getSpaceStats } from '.'
 
 // username is whose spaces to list; null lists everyone's. It is in the keys so one person never sees another's.
 export const spacesWithStatusKey = (username: string | null, status: SpaceState | null, page: number) =>
@@ -32,6 +32,15 @@ export function useSpace(spaceId: number | null) {
     queryKey: spaceKey(spaceId ?? 0),
     queryFn: ({ signal }) => getSpace(spaceId!, signal),
     enabled: spaceId !== null,
+  })
+}
+
+/** Stays pending until the lists are fetched again, so the button doesn't come back before the booking goes. */
+export function useCancelBooking() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: cancelBooking,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['spaces'] }),
   })
 }
 

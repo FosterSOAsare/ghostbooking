@@ -8,7 +8,7 @@ import { StatusFilters } from './filters'
 import { SpaceRow } from './space'
 
 // ?status= values, and the count each chip shows from the stats.
-const filters: { value: string | null; status: SpaceState | null; label: string; count: (s: SpaceStats) => number }[] = [
+const allFilters: { value: string | null; status: SpaceState | null; label: string; count: (s: SpaceStats) => number }[] = [
   { value: null, status: null, label: 'All', count: (s) => s.all },
   { value: 'available', status: 'AVAILABLE', label: 'Currently free', count: (s) => s.available },
   { value: 'booked', status: 'BOOKED', label: 'Currently booked', count: (s) => s.booked },
@@ -28,6 +28,8 @@ interface Props {
 /** Spaces with their status now, a page at a time. ?status= and ?page= keep the view on a refresh. */
 export function SpaceList({ username, onBook }: Props) {
   const [searchParams, setSearchParams] = useSearchParams()
+  // My spaces are all booked by you, so "Currently free" makes no sense there.
+  const filters = username ? allFilters.filter((f) => f.status !== 'AVAILABLE') : allFilters
   const filter = filters.find((f) => f.value === searchParams.get('status')) ?? filters[0]
   // ?page= counts from 1 for people; the server counts from 0.
   const page = Math.max(Number(searchParams.get('page')) || 1, 1)

@@ -67,3 +67,6 @@ export interface Booking {
 
 /** Needs a signed-in user. A time someone else already has is refused with 409. */
 export const createBooking = (request: BookingRequest) => api<Booking>('/bookings', { body: request })
+
+/** Only your own, and only before you check in. */
+export const cancelBooking = (bookingId: number) => api<void>(`/bookings/${bookingId}`, { method: 'DELETE' })

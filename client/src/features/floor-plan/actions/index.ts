@@ -50,8 +50,8 @@ export interface FloorSpace {
   description: string
   /** Spaces without a sensor use QR check-in. */
   hasSensor: boolean
-  /** When you have booked it today. Only filled in on My spaces. */
-  yourTimes: { startAt: string; endAt: string }[]
+  /** Your own bookings on it today. Only filled in on My spaces. */
+  yourBookings: { id: number; startAt: string; endAt: string; status: 'BOOKED' | 'CHECKED_IN' }[]
 }
 
 export const getBuildings = (signal?: AbortSignal) => api<Building[]>('/buildings', { signal })

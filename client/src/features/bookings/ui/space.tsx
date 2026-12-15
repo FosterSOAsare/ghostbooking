@@ -1,6 +1,7 @@
 import type { FloorSpace } from '../../floor-plan/actions'
 import { stateStyles } from '../../shared/data/states'
 import { hhmm } from '../../shared/utils/clock'
+import { CancelBooking } from './cancel'
 
 const toRange = (t: { startAt: string; endAt: string }) =>
   `${hhmm.format(new Date(t.startAt))}–${hhmm.format(new Date(t.endAt))}`
@@ -22,9 +23,14 @@ export function SpaceRow({ space, onBook }: { space: FloorSpace; onBook?: (space
         <p className="text-xs text-gray-500">
           {kind} · {space.building} · {space.floor}
         </p>
-        {space.yourTimes?.length > 0 && (
-          <p className="mt-1 text-xs font-semibold text-primary">Yours {space.yourTimes.map(toRange).join(', ')}</p>
-        )}
+        {space.yourBookings?.map((booking) => (
+          <div key={booking.id} className="mt-2 flex flex-wrap items-center gap-2">
+            <p className="text-xs font-semibold text-primary">Yours {toRange(booking)}</p>
+            {booking.status === 'BOOKED' && new Date(booking.endAt) > new Date() && (
+              <CancelBooking bookingId={booking.id} />
+            )}
+          </div>
+        ))}
       </div>
 
       <p className="text-sm font-semibold text-gray-900">{space.description}</p>

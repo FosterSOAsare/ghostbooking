@@ -187,11 +187,10 @@ public class SiteService {
 		var floor = space.getFloor();
 		return new SpaceResponse(space.getId(), space.getName(), space.getType(), space.getCapacity(),
 				floor.getBuilding().getId(), floor.getBuilding().getName(), floor.getId(), floor.getName(), status.status(),
-				status.changesAt(), status.description(clock.getZone()), space.getSensor() != null, toTimes(yours));
-	}
-
-	private static List<SpaceDetailResponse.TimeRange> toTimes(List<Booking> bookings) {
-		return bookings.stream().map(b -> new SpaceDetailResponse.TimeRange(b.getStartAt(), b.getEndAt())).toList();
+				status.changesAt(), status.description(clock.getZone()), space.getSensor() != null,
+				yours.stream()
+					.map(b -> new SpaceResponse.YourBooking(b.getId(), b.getStartAt(), b.getEndAt(), b.getStatus()))
+					.toList());
 	}
 
 	/** Active bookings today on these spaces, by space id, earliest first. */
@@ -225,7 +224,7 @@ public class SiteService {
 				status.status(), status.changesAt(),
 				new SpaceDetailResponse.Place(building.getId(), building.getName()),
 				new SpaceDetailResponse.FloorPlace(floor.getId(), floor.getName(), floor.getLevel()),
-				toTimes(today));
+				today.stream().map(b -> new SpaceDetailResponse.TimeRange(b.getStartAt(), b.getEndAt())).toList());
 	}
 
 	private Instant startOfToday() {
