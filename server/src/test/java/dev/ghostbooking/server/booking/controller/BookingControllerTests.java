@@ -93,6 +93,17 @@ class BookingControllerTests {
 	}
 
 	@Test
+	void aBookingCanStartWhenThePreviousOneEnds() throws Exception {
+		Instant from = now.plus(Duration.ofHours(1));
+		Instant middle = from.plus(Duration.ofHours(1));
+		Instant to = middle.plus(Duration.ofHours(1));
+		long space = freeSpace(from, to);
+
+		book(tokenFor("lea"), space, from, middle).andExpect(status().isCreated());
+		book(tokenFor("hugo"), space, middle, to).andExpect(status().isCreated());
+	}
+
+	@Test
 	void bookingRejectsAnEndBeforeTheStart() throws Exception {
 		Instant from = now.plus(Duration.ofHours(2));
 		book(tokenFor("lea"), freeSpace(from, from.plus(Duration.ofHours(1))), from, from.minus(Duration.ofHours(1)))

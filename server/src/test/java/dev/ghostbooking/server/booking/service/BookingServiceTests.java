@@ -1,7 +1,10 @@
 package dev.ghostbooking.server.booking.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.sql.SQLException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -18,6 +21,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import dev.ghostbooking.server.booking.dto.BookingRequest;
 import dev.ghostbooking.server.booking.dto.BookingResponse;
@@ -40,6 +47,12 @@ class BookingServiceTests {
 
 	@Autowired
 	SpaceRepository spaces;
+
+	@Autowired
+	PlatformTransactionManager transactions;
+
+	@Autowired
+	JdbcTemplate jdbc;
 
 	private final List<Long> created = new ArrayList<>();
 
@@ -93,6 +106,36 @@ class BookingServiceTests {
 		finally {
 			pool.shutdownNow();
 		}
+	}
+
+	/** An insert alone already blocks deleting the space (foreign key), but only FOR SHARE also blocks changing it. */
+	@Test
+	void aSpaceCannotBeChangedWhileItIsBeingBooked() {
+		Instant from = Instant.now().truncatedTo(ChronoUnit.MINUTES).plus(Duration.ofHours(3));
+		Instant to = from.plus(Duration.ofHours(1));
+		long space = freeSpace(from, to);
+
+		new TransactionTemplate(transactions).executeWithoutResult(booking -> {
+			booking.setRollbackOnly();
+			service.create("lea", new BookingRequest(space, from, to));
+
+			// The booking is not committed yet. NO KEY UPDATE is the lock an UPDATE takes, SHARE the one a booking takes.
+			assertThatThrownBy(() -> lockFromOutside(space, "no key update"))
+				.hasRootCauseInstanceOf(SQLException.class)
+				.rootCause()
+				.extracting(e -> ((SQLException) e).getSQLState())
+				.isEqualTo("55P03");
+			assertThatCode(() -> lockFromOutside(space, "share")).doesNotThrowAnyException();
+		});
+		assertThatCode(() -> lockFromOutside(space, "no key update")).doesNotThrowAnyException();
+	}
+
+	/** Takes the lock in a transaction of its own, failing at once (lock_not_available) if it would have to wait. */
+	private void lockFromOutside(long space, String lock) {
+		var other = new TransactionTemplate(transactions);
+		other.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+		other.executeWithoutResult(
+				tx -> jdbc.queryForList("select id from space where id = ? for " + lock + " nowait", space));
 	}
 
 	/** The booking, or the ApiException it was refused with. */

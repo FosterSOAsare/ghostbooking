@@ -1,6 +1,10 @@
 package dev.ghostbooking.server.building.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -21,10 +25,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import dev.ghostbooking.server.booking.entity.Booking;
 import dev.ghostbooking.server.booking.repository.BookingRepository;
+import dev.ghostbooking.server.building.dto.SpaceStatsResponse;
 import dev.ghostbooking.server.building.entity.Building;
 import dev.ghostbooking.server.building.entity.Floor;
 import dev.ghostbooking.server.building.repository.BuildingRepository;
 import dev.ghostbooking.server.building.repository.SpaceRepository;
+import dev.ghostbooking.server.building.service.SiteService;
 import dev.ghostbooking.server.user.repository.AppUserRepository;
 
 /** Reads the seeded site (V2__seed_site.sql). */
@@ -49,6 +55,9 @@ class SiteControllerTests {
 
 	@Autowired
 	Clock clock;
+
+	@Autowired
+	SiteService site;
 
 	/** Euralille Tower and its Floor 1: rooms Agora and Bloom, desks D-101 to D-108. */
 	private Building euralille() {
@@ -155,6 +164,131 @@ class SiteControllerTests {
 		mvc.perform(get("/api/buildings/" + euralille().getId()).header("Authorization", "Bearer expired.or.bad"))
 			.andExpect(status().isOk());
 		mvc.perform(get(floor1Spaces()).header("Authorization", "Bearer expired.or.bad")).andExpect(status().isOk());
+	}
+
+	/** Books the first space on the site that is free now, from 5 minutes ago to an hour from now. */
+	private Booking bookNow() {
+		Instant now = Instant.now().truncatedTo(ChronoUnit.MINUTES);
+		return bookFirstFree(now.minus(Duration.ofMinutes(5)), now.plus(Duration.ofHours(1)));
+	}
+
+	private Booking bookFirstFree(Instant from, Instant to) {
+		var space = spaces.findAllWithPlace()
+			.stream()
+			.filter(s -> bookings.findOverlapping(List.of(s.getId()), BookingRepository.ACTIVE, from, to).isEmpty())
+			.findFirst()
+			.orElseThrow();
+		return bookings.saveAndFlush(new Booking(space, users.findByUsername("lea").orElseThrow(), from, to));
+	}
+
+	/** The stats now. Tests compare before and after, as the app may have bookings of its own. */
+	private SpaceStatsResponse stats() {
+		return site.getSpaceStats();
+	}
+
+	@Test
+	void spacesWithStatusComeAPageAtATime() throws Exception {
+		mvc.perform(get("/api/spaces/status?size=2"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.page").value(0))
+			.andExpect(jsonPath("$.total").value(309))
+			.andExpect(jsonPath("$.totalPages").value(155))
+			.andExpect(jsonPath("$.spaces.length()").value(2))
+			.andExpect(jsonPath("$.spaces[0].name").value("Agora"))
+			.andExpect(jsonPath("$.spaces[0].buildingId").value(euralille().getId()))
+			.andExpect(jsonPath("$.spaces[0].floorId").value(euralille().getFloors().getFirst().getId()))
+			.andExpect(jsonPath("$.spaces[1].name").value("Bloom"));
+		mvc.perform(get("/api/spaces/status?size=2&page=1"))
+			.andExpect(jsonPath("$.page").value(1))
+			.andExpect(jsonPath("$.spaces[0].name").value("D-101"));
+		mvc.perform(get("/api/spaces/status?size=2&page=155"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.spaces.length()").value(0));
+	}
+
+	@Test
+	void pageAndSizeAreKeptInRange() throws Exception {
+		mvc.perform(get("/api/spaces/status")).andExpect(jsonPath("$.spaces.length()").value(20));
+		mvc.perform(get("/api/spaces/status?size=1000")).andExpect(jsonPath("$.spaces.length()").value(100));
+		mvc.perform(get("/api/spaces/status?size=0")).andExpect(jsonPath("$.spaces.length()").value(1));
+		mvc.perform(get("/api/spaces/status?page=-1"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.page").value(0));
+	}
+
+	@Test
+	@Transactional
+	void spacesCanBeFilteredByTheirStatusNow() throws Exception {
+		long booked = bookNow().getSpace().getId();
+		Booking arrived = bookNow();
+		arrived.checkIn(Instant.now(), Booking.CheckInSource.QR);
+		bookings.saveAndFlush(arrived);
+		long checkedIn = arrived.getSpace().getId();
+		SpaceStatsResponse stats = stats();
+
+		mvc.perform(get("/api/spaces/status?status=BOOKED&size=100"))
+			.andExpect(jsonPath("$.total").value(stats.booked()))
+			.andExpect(jsonPath("$.spaces[?(@.status != 'BOOKED')]").isEmpty())
+			.andExpect(jsonPath("$.spaces[?(@.id == %d)]".formatted(booked)).isNotEmpty())
+			.andExpect(jsonPath("$.spaces[?(@.id == %d)]".formatted(checkedIn)).isEmpty());
+		mvc.perform(get("/api/spaces/status?status=CHECKED_IN&size=100"))
+			.andExpect(jsonPath("$.total").value(stats.checkedIn()))
+			.andExpect(jsonPath("$.spaces[?(@.status != 'CHECKED_IN')]").isEmpty())
+			.andExpect(jsonPath("$.spaces[?(@.id == %d)]".formatted(checkedIn)).isNotEmpty());
+		mvc.perform(get("/api/spaces/status?status=AVAILABLE&size=100"))
+			.andExpect(jsonPath("$.total").value(stats.available()))
+			.andExpect(jsonPath("$.spaces[?(@.status != 'AVAILABLE')]").isEmpty())
+			.andExpect(jsonPath("$.spaces[?(@.id == %d)]".formatted(booked)).isEmpty());
+	}
+
+	@Test
+	@Transactional
+	void whoBookedIsNotShown() throws Exception {
+		long space = bookNow().getSpace().getId();
+		mvc.perform(get("/api/spaces/status?status=BOOKED&size=100"))
+			.andExpect(content().string(not(containsString("\"lea\""))));
+		mvc.perform(get("/api/spaces/" + space))
+			.andExpect(jsonPath("$.taken").isNotEmpty())
+			.andExpect(content().string(not(containsString("\"lea\""))));
+	}
+
+	@Test
+	void anUnknownStatusIsABadRequest() throws Exception {
+		mvc.perform(get("/api/spaces/status?status=NOPE")).andExpect(status().isBadRequest());
+	}
+
+	@Test
+	@Transactional
+	void statsCountASpaceOnceUnderItsStatusNow() throws Exception {
+		SpaceStatsResponse before = stats();
+		Booking booking = bookNow();
+
+		mvc.perform(get("/api/spaces/stats"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.all").value(309))
+			.andExpect(jsonPath("$.available").value(before.available() - 1))
+			.andExpect(jsonPath("$.booked").value(before.booked() + 1))
+			.andExpect(jsonPath("$.checkedIn").value(before.checkedIn()));
+
+		booking.checkIn(Instant.now(), Booking.CheckInSource.QR);
+		bookings.saveAndFlush(booking);
+		mvc.perform(get("/api/spaces/stats"))
+			.andExpect(jsonPath("$.available").value(before.available() - 1))
+			.andExpect(jsonPath("$.booked").value(before.booked()))
+			.andExpect(jsonPath("$.checkedIn").value(before.checkedIn() + 1));
+	}
+
+	@Test
+	@Transactional
+	void aReleasedOrLaterBookingLeavesTheSpaceFreeNow() {
+		SpaceStatsResponse before = stats();
+		Booking noShow = bookNow();
+		noShow.release(Instant.now());
+		bookings.saveAndFlush(noShow);
+		Instant later = Instant.now().truncatedTo(ChronoUnit.MINUTES).plus(Duration.ofHours(1));
+		bookFirstFree(later, later.plus(Duration.ofHours(1)));
+
+		assertThat(stats()).isEqualTo(before);
 	}
 
 }
