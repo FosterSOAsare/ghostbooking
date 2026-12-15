@@ -24,6 +24,7 @@ import dev.ghostbooking.server.booking.repository.BookingRepository;
 import dev.ghostbooking.server.building.repository.SpaceRepository;
 import dev.ghostbooking.server.common.exception.ApiException;
 import dev.ghostbooking.server.common.exception.NotFoundException;
+import dev.ghostbooking.server.sensor.dto.UplinkResponse;
 import dev.ghostbooking.server.user.repository.AppUserRepository;
 
 @Service
@@ -146,6 +147,31 @@ public class BookingService {
 		booking.end(clock.instant());
 		publishChange(booking);
 		return BookingResponse.from(booking);
+	}
+
+	/** What a space's sensor sees: someone arriving checks in the booking happening now, and leaving ends it. */
+	@Transactional
+	public UplinkResponse.Result applyReading(Long spaceId, boolean occupied) {
+		Instant now = clock.instant();
+		Booking booking = bookings.findNow(spaceId, BookingRepository.ACTIVE, now).orElse(null);
+		if (booking == null) {
+			return UplinkResponse.Result.NO_BOOKING;
+		}
+		boolean checkedIn = booking.getStatus() == Booking.Status.CHECKED_IN;
+		if (checkedIn == occupied) {
+			return occupied ? UplinkResponse.Result.STILL_THERE : UplinkResponse.Result.NOT_ARRIVED;
+		}
+		if (checkedIn) {
+			booking.end(now);
+			publishChange(booking);
+			return UplinkResponse.Result.ENDED;
+		}
+		if (!now.isBefore(booking.getStartAt().plus(CHECK_IN_WINDOW))) {
+			return UplinkResponse.Result.TOO_LATE;
+		}
+		booking.checkIn(now, Booking.CheckInSource.SENSOR);
+		publishChange(booking);
+		return UplinkResponse.Result.CHECKED_IN;
 	}
 
 	/**

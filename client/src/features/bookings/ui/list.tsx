@@ -3,7 +3,7 @@ import { LoadError, Loading } from '../../shared/ui/loading'
 import { hhmm, useClock } from '../../shared/utils/clock'
 import type { ActiveBooking } from '../actions'
 import { useBookings } from '../actions/queries'
-import { toMinutes, toTime } from '../utils/time'
+import { nextSlot } from '../utils/time'
 import { StatusFilters } from './filters'
 import { BookingItem } from './item'
 
@@ -22,8 +22,7 @@ export function BookingList() {
 
   const now = useClock()
   // A space counts as booked from the slot before, like on the map: at 17:05, one booked for 17:15 is taken.
-  const nextSlot = toTime(Math.floor(toMinutes(now) / 15) * 15 + 15)
-  const isHolding = (b: ActiveBooking) => hhmm.format(new Date(b.startAt)) <= nextSlot
+  const isHolding = (b: ActiveBooking) => hhmm.format(new Date(b.startAt)) <= nextSlot(now)
 
   const bookings = data?.filter((b) => hhmm.format(new Date(b.endAt)) > now)
   const shown = bookings?.filter((b) => filter.matches(b, isHolding(b)))

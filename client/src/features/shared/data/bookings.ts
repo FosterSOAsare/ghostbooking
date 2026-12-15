@@ -4,7 +4,7 @@ import type { Space } from './floors'
 import type { BookingStatus } from './statuses'
 
 // Bookings come from the same data as the map: every booking on every space today. Read them with
-// todaysBookings() on each render, as bookings can change (see store.ts).
+// todaysBookings().
 
 export interface Booking {
   id: string

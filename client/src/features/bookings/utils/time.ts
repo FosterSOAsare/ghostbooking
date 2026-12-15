@@ -13,6 +13,9 @@ export const nowInMinutes = () => {
   return now.getHours() * 60 + now.getMinutes()
 }
 
+/** The quarter hour after "17:05": "17:15". A space counts as booked from the slot before its booking starts. */
+export const nextSlot = (now: string) => toTime(Math.floor(toMinutes(now) / 15) * 15 + 15)
+
 export const dayStart = toMinutes(timeSlots[0])
 export const dayEnd = toMinutes(timeSlots[timeSlots.length - 1])
 
@@ -25,8 +28,8 @@ export const clash = (taken: string[], start: number, end: number) =>
 
 /** The first free hour from the next slot after now, so the form doesn't open on a clash. */
 export function firstFree(taken: string[]): [string, string] {
-  const nextSlot = Math.floor(nowInMinutes() / 15) * 15 + 15
-  for (let from = Math.max(nextSlot, dayStart); from < dayEnd; from += 15) {
+  const next = Math.floor(nowInMinutes() / 15) * 15 + 15
+  for (let from = Math.max(next, dayStart); from < dayEnd; from += 15) {
     const to = Math.min(from + 60, dayEnd)
     if (!clash(taken, from, to)) return [toTime(from), toTime(to)]
   }

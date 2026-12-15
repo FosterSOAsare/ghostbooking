@@ -1,9 +1,7 @@
-import { useSyncExternalStore } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { RequireSignIn } from './features/auth/ui/protected'
 import { FloorPlanProvider } from './features/floor-plan/context/floor-plan'
 import { useLiveUpdates } from './features/floor-plan/actions/live'
-import { getVersion, subscribe } from './features/shared/data/store'
 import { Header } from './features/shared/ui/header'
 import { AdminBookings } from './pages/admin/bookings'
 import { AdminBuildings } from './pages/admin/buildings'
@@ -16,7 +14,6 @@ import { MapPage } from './pages/map'
 import { NotFoundPage } from './pages/not-found'
 
 function App() {
-  useSyncExternalStore(subscribe, getVersion)
   useLiveUpdates()
 
   return (

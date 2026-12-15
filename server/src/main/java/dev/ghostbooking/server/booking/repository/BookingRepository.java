@@ -79,4 +79,22 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 	@Query("select b from Booking b where b.status = BOOKED and b.startAt <= :startedBy")
 	List<Booking> findMissed(Instant startedBy);
 
+	/** The booking happening now on a space. Locked, so it is not released or checked out at the same time. */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("""
+			select b from Booking b
+			where b.space.id = :spaceId and b.status in :statuses and b.startAt <= :now and b.endAt > :now
+			""")
+	Optional<Booking> findNow(Long spaceId, Collection<Booking.Status> statuses, Instant now);
+
+	/** A building's bookings overlapping [from, to), earliest first, with the space, floor, building and user loaded. */
+	@Query("""
+			select b from Booking b join fetch b.space s join fetch s.floor f join fetch f.building
+			left join fetch s.sensor join fetch b.user
+			where f.building.id = :buildingId and b.status in :statuses and b.startAt < :to and b.endAt > :from
+			order by b.startAt
+			""")
+	List<Booking> findBuildingOverlapping(Long buildingId, Collection<Booking.Status> statuses, Instant from,
+			Instant to);
+
 }
