@@ -11,6 +11,7 @@ import java.util.List;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -145,6 +146,20 @@ public class BookingService {
 		booking.end(clock.instant());
 		publishChange(booking);
 		return BookingResponse.from(booking);
+	}
+
+	/**
+	 * Releases ghost bookings, freeing their spaces: nobody checked in within 15 minutes of the start. Bookings start on
+	 * the quarter hour, so that is when check-in closes; one second past it, so it has surely closed.
+	 */
+	@Scheduled(cron = "1 0/15 * * * *")
+	@Transactional
+	public void releaseMissed() {
+		Instant now = clock.instant();
+		for (Booking booking : bookings.findMissed(now.minus(CHECK_IN_WINDOW))) {
+			booking.release(now);
+			publishChange(booking);
+		}
 	}
 
 	private Booking own(String username, Long id) {

@@ -6,9 +6,11 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import dev.ghostbooking.server.booking.entity.Booking;
+import jakarta.persistence.LockModeType;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
 
@@ -71,5 +73,10 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 			where b.id = :id
 			""")
 	Optional<Booking> findWithDetails(Long id);
+
+	/** Bookings that started by then and nobody checked in to. Locked, so one being checked in to is not released. */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select b from Booking b where b.status = BOOKED and b.startAt <= :startedBy")
+	List<Booking> findMissed(Instant startedBy);
 
 }
