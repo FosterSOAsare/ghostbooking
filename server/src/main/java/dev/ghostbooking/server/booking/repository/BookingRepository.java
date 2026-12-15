@@ -24,13 +24,18 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 	List<Booking> findOverlapping(Collection<Long> spaceIds, Collection<Booking.Status> statuses, Instant from,
 			Instant to);
 
-	/** How many bookings in these statuses are happening at that moment: [status, count]. */
+	/**
+	 * How many bookings in these statuses hold a space: happening now or starting by the next slot, and only the
+	 * first of those on each space: [status, count].
+	 */
 	@Query("""
 			select b.status, count(b) from Booking b
-			where b.status in :statuses and b.startAt <= :now and b.endAt > :now
+			where b.status in :statuses and b.startAt <= :nextSlot and b.endAt > :now
+			and not exists (select e from Booking e where e.space = b.space and e.status in :statuses
+				and e.endAt > :now and e.startAt < b.startAt)
 			group by b.status
 			""")
-	List<Object[]> countHappeningAt(Collection<Booking.Status> statuses, Instant now);
+	List<Object[]> countHolding(Collection<Booking.Status> statuses, Instant now, Instant nextSlot);
 
 	/** Active bookings on a floor of that building that overlap [from, to), earliest first, with who booked them. */
 	@Query("""

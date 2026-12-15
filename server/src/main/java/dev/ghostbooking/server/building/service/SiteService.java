@@ -152,18 +152,20 @@ public class SiteService {
 			return spaces.findPage(pageable);
 		}
 		if (status == SpaceResponse.Status.AVAILABLE) {
-			return spaces.findFreePage(BookingRepository.ACTIVE, now, pageable);
+			return spaces.findFreePage(BookingRepository.ACTIVE, now, SpaceStatus.nextSlot(now), pageable);
 		}
-		// A BOOKED or CHECKED_IN space has a booking with that same status happening now.
-		return spaces.findTakenPage(Booking.Status.valueOf(status.name()), now, pageable);
+		// A BOOKED or CHECKED_IN space is held by a booking with that same status.
+		return spaces.findTakenPage(Booking.Status.valueOf(status.name()), BookingRepository.ACTIVE, now,
+				SpaceStatus.nextSlot(now), pageable);
 	}
 
-	/** How many spaces are free, booked and checked in now. A space has at most one booking happening at a time. */
+	/** How many spaces are free, booked and checked in now. A space is held by at most one booking at a time. */
 	public SpaceStatsResponse getSpaceStats() {
+		Instant now = clock.instant();
 		long all = spaces.count();
 		long booked = 0;
 		long checkedIn = 0;
-		for (Object[] row : bookings.countHappeningAt(BookingRepository.ACTIVE, clock.instant())) {
+		for (Object[] row : bookings.countHolding(BookingRepository.ACTIVE, now, SpaceStatus.nextSlot(now))) {
 			if (row[0] == Booking.Status.CHECKED_IN) {
 				checkedIn = (Long) row[1];
 			}

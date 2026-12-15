@@ -6,10 +6,10 @@ import java.util.List;
 import dev.ghostbooking.server.building.entity.Space;
 
 /**
- * A space with its status now, for the floor plan and the bookings page. changesAt is when that status changes:
- * for AVAILABLE, when the next booking starts (null if it is free for the rest of the day); otherwise when the
- * space is free again, after any back-to-back bookings. description says the same in words. Who booked is never
- * sent. hasSensor is false for a space that uses QR check-in. yourTimes is only filled in for ?mine=true: when the
+ * A space with its status now, for the floor plan and the bookings page. It is taken as soon as the next 15-minute
+ * slot is. changesAt: for AVAILABLE, when the next booking starts (null if free for the rest of the day); otherwise when the
+ * space is free again, after any back-to-back bookings. description says the same in words. 
+ * . hasSensor is false for a space that uses QR check-in. yourTimes is only filled in for ?mine=true: when the
  * signed-in user has booked it today.
  */
 public record SpaceResponse(Long id, String name, Space.Type type, Integer capacity, Long buildingId, String building,

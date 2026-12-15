@@ -32,31 +32,39 @@ public interface SpaceRepository extends JpaRepository<Space, Long> {
 			""", countQuery = "select count(s) from Space s")
 	Page<Space> findPage(Pageable pageable);
 
-	/** Spaces with no active booking happening at that moment, a page at a time. */
+	/** Spaces with no active booking happening now or starting by the next slot, a page at a time. */
 	@Query(value = """
 			select s from Space s join fetch s.floor f join fetch f.building b left join fetch s.sensor
 			where not exists (select k from Booking k where k.space = s and k.status in :active
-				and k.startAt <= :now and k.endAt > :now)
+				and k.startAt <= :nextSlot and k.endAt > :now)
 			order by b.id, f.level, s.type desc, s.name
 			""", countQuery = """
 			select count(s) from Space s
 			where not exists (select k from Booking k where k.space = s and k.status in :active
-				and k.startAt <= :now and k.endAt > :now)
+				and k.startAt <= :nextSlot and k.endAt > :now)
 			""")
-	Page<Space> findFreePage(Collection<Booking.Status> active, Instant now, Pageable pageable);
+	Page<Space> findFreePage(Collection<Booking.Status> active, Instant now, Instant nextSlot, Pageable pageable);
 
-	/** Spaces with a booking in that status happening at that moment, a page at a time. */
+	/**
+	 * Spaces held by a booking in that status, a page at a time. With one booking happening now and another starting
+	 * by the next slot, the one happening now holds the space.
+	 */
 	@Query(value = """
 			select s from Space s join fetch s.floor f join fetch f.building b left join fetch s.sensor
 			where exists (select k from Booking k where k.space = s and k.status = :status
-				and k.startAt <= :now and k.endAt > :now)
+				and k.startAt <= :nextSlot and k.endAt > :now
+				and not exists (select e from Booking e where e.space = s and e.status in :active
+					and e.endAt > :now and e.startAt < k.startAt))
 			order by b.id, f.level, s.type desc, s.name
 			""", countQuery = """
 			select count(s) from Space s
 			where exists (select k from Booking k where k.space = s and k.status = :status
-				and k.startAt <= :now and k.endAt > :now)
+				and k.startAt <= :nextSlot and k.endAt > :now
+				and not exists (select e from Booking e where e.space = s and e.status in :active
+					and e.endAt > :now and e.startAt < k.startAt))
 			""")
-	Page<Space> findTakenPage(Booking.Status status, Instant now, Pageable pageable);
+	Page<Space> findTakenPage(Booking.Status status, Collection<Booking.Status> active, Instant now, Instant nextSlot,
+			Pageable pageable);
 
 	/** Every space with its floor and building loaded, building by building, floor by floor. */
 	@Query("select s from Space s join fetch s.floor f join fetch f.building b left join fetch s.sensor order by b.id, f.level, s.type desc, s.name")
