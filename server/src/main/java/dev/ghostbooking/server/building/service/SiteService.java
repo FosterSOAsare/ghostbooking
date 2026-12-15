@@ -5,7 +5,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -130,19 +129,17 @@ public class SiteService {
 
 	// A person books a handful of spaces a day, so these are filtered and paged here rather than in the query.
 	private List<SpaceResponse> userSpaces(String username) {
-		Map<Space, List<Booking>> yours = bookings
-			.findUserOverlapping(username, BookingRepository.ACTIVE, startOfToday(), startOfTomorrow())
-			.stream()
-			.collect(Collectors.groupingBy(Booking::getSpace, LinkedHashMap::new, Collectors.toList()));
+		// One booking per space: a person can book a space once a day.
+		List<Booking> yours = bookings.findUserOverlapping(username, BookingRepository.ACTIVE, startOfToday(),
+				startOfTomorrow());
 
 		// Everyone's bookings on them, as the status is the space's, not only yours.
-		Map<Long, List<Booking>> todayBookings = todaysBookings(yours.keySet().stream().map(Space::getId).toList());
+		Map<Long, List<Booking>> todayBookings = todaysBookings(yours.stream().map(b -> b.getSpace().getId()).toList());
 		Instant now = clock.instant();
 
-		return yours.entrySet()
-			.stream()
-			.map(e -> toSpaceResponse(e.getKey(), todayBookings.getOrDefault(e.getKey().getId(), List.of()), now,
-					e.getValue()))
+		return yours.stream()
+			.map(b -> toSpaceResponse(b.getSpace(), todayBookings.getOrDefault(b.getSpace().getId(), List.of()), now,
+					new SpaceResponse.YourBooking(b.getId(), b.getStartAt(), b.getEndAt(), b.getStatus())))
 			.toList();
 	}
 
@@ -178,19 +175,16 @@ public class SiteService {
 
 	/** A space with its status now, from its active bookings today (earliest first). */
 	private SpaceResponse toSpaceResponse(Space space, List<Booking> todaysBookings, Instant now) {
-		return toSpaceResponse(space, todaysBookings, now, List.of());
+		return toSpaceResponse(space, todaysBookings, now, null);
 	}
 
 	private SpaceResponse toSpaceResponse(Space space, List<Booking> todaysBookings, Instant now,
-			List<Booking> yours) {
+			SpaceResponse.YourBooking yours) {
 		var status = SpaceStatus.fromBookings(todaysBookings, now);
 		var floor = space.getFloor();
 		return new SpaceResponse(space.getId(), space.getName(), space.getType(), space.getCapacity(),
 				floor.getBuilding().getId(), floor.getBuilding().getName(), floor.getId(), floor.getName(), status.status(),
-				status.changesAt(), status.description(clock.getZone()), space.getSensor() != null,
-				yours.stream()
-					.map(b -> new SpaceResponse.YourBooking(b.getId(), b.getStartAt(), b.getEndAt(), b.getStatus()))
-					.toList());
+				status.changesAt(), status.description(clock.getZone()), space.getSensor() != null, yours);
 	}
 
 	/** Active bookings today on these spaces, by space id, earliest first. */

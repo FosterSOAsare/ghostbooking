@@ -31,6 +31,12 @@ public class BookingService {
 	/** Check-in opens at the start and closes this long after. */
 	static final Duration CHECK_IN_WINDOW = Duration.ofMinutes(15);
 
+	/** PostgreSQL's exclusion_violation: booking_no_overlap in V1. */
+	private static final String OVERLAP = "23P01";
+
+	/** PostgreSQL's unique_violation: booking_one_per_space_a_day in V4. */
+	private static final String DUPLICATE = "23505";
+
 	private final BookingRepository bookings;
 
 	private final SpaceRepository spaces;
@@ -84,9 +90,13 @@ public class BookingService {
 			booking = bookings.saveAndFlush(new Booking(space, user, request.startAt(), request.endAt()));
 		}
 		catch (DataIntegrityViolationException ex) {
-			if (isOverlap(ex)) {
+			if (hasSqlState(ex, OVERLAP)) {
 				throw new ApiException(HttpStatus.CONFLICT,
 						"Someone already booked " + space.getName() + " for part of that time.");
+			}
+			if (hasSqlState(ex, DUPLICATE)) {
+				throw new ApiException(HttpStatus.CONFLICT,
+						"You can book " + space.getName() + " once a day, and you already have.");
 			}
 			throw ex;
 		}
@@ -150,10 +160,9 @@ public class BookingService {
 		events.publishEvent(new BookingChanged(booking.getId(), booking.getSpace().getId()));
 	}
 
-	/** 23P01 is PostgreSQL's exclusion_violation: booking_no_overlap in V1__create_tables.sql. */
-	private static boolean isOverlap(Throwable ex) {
+	private static boolean hasSqlState(Throwable ex, String state) {
 		for (Throwable t = ex; t != null; t = t.getCause()) {
-			if (t instanceof SQLException sql && "23P01".equals(sql.getSQLState())) {
+			if (t instanceof SQLException sql && state.equals(sql.getSQLState())) {
 				return true;
 			}
 		}

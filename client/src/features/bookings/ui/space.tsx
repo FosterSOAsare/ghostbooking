@@ -6,9 +6,13 @@ import { CancelBooking } from './cancel'
 const toRange = (t: { startAt: string; endAt: string }) =>
   `${hhmm.format(new Date(t.startAt))}–${hhmm.format(new Date(t.endAt))}`
 
-/** One space on the bookings page: what and where it is, its status now and when that changes. */
+/**
+ * One space on the bookings page: what and where it is, its status now and when that changes. On My spaces, your
+ * booking's time and a way to cancel it instead.
+ */
 export function SpaceRow({ space, onBook }: { space: FloorSpace; onBook?: (space: FloorSpace) => void }) {
   const style = stateStyles[space.status]
+  const booking = space.yourBooking
   const kind = space.type === 'ROOM' ? `Room · ${space.capacity} seats` : 'Desk'
 
   return (
@@ -23,18 +27,18 @@ export function SpaceRow({ space, onBook }: { space: FloorSpace; onBook?: (space
         <p className="text-xs text-gray-500">
           {kind} · {space.building} · {space.floor}
         </p>
-        {space.yourBookings?.map((booking) => (
-          <div key={booking.id} className="mt-2 flex flex-wrap items-center gap-2">
-            <p className="text-xs font-semibold text-primary">Yours {toRange(booking)}</p>
-            {booking.status === 'BOOKED' && new Date(booking.endAt) > new Date() && (
-              <CancelBooking bookingId={booking.id} />
-            )}
-          </div>
-        ))}
       </div>
 
-      <p className="text-sm font-semibold text-gray-900">{space.description}</p>
-      {space.status === 'AVAILABLE' && onBook ? (
+      <p className="text-sm font-semibold tabular-nums text-gray-900">{booking ? toRange(booking) : space.description}</p>
+      {booking?.status === 'BOOKED' ? (
+        <CancelBooking
+          bookingId={booking.id}
+          endAt={booking.endAt}
+          name={space.name}
+          location={`${space.building} · ${space.floor}`}
+          time={toRange(booking)}
+        />
+      ) : space.status === 'AVAILABLE' && onBook ? (
         <button
           type="button"
           onClick={() => onBook(space)}

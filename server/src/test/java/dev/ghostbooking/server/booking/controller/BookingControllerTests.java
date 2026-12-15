@@ -125,6 +125,23 @@ class BookingControllerTests {
 	}
 
 	@Test
+	void aCancelledSpaceCanBeBookedAgainTheSameDay() throws Exception {
+		Instant from = now.plus(Duration.ofHours(1));
+		Instant to = from.plus(Duration.ofHours(1));
+		// Free the days around too: lea may have booked it at another time today, and can only do so once.
+		long space = freeSpace(from.minus(Duration.ofDays(1)), to.plus(Duration.ofDays(1)));
+		String lea = tokenFor("lea");
+		long booking = id(book(lea, space, from, to).andExpect(status().isCreated()));
+
+		mvc.perform(delete("/api/bookings/" + booking).header("Authorization", "Bearer " + lea))
+			.andExpect(status().isNoContent());
+		// The requests share the test's transaction, so the delete isn't sent by a commit as it is in the app.
+		bookings.flush();
+
+		book(lea, space, from, to).andExpect(status().isCreated());
+	}
+
+	@Test
 	void checkInOpensAtTheStart() throws Exception {
 		Instant from = now.plus(Duration.ofHours(1));
 		Instant to = from.plus(Duration.ofHours(1));

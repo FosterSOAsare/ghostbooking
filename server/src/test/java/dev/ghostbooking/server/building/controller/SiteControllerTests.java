@@ -169,16 +169,16 @@ class SiteControllerTests {
 	/** Books the first space on the site that is free now, from 5 minutes ago to an hour from now. */
 	private Booking bookNow() {
 		Instant now = Instant.now().truncatedTo(ChronoUnit.MINUTES);
-		return bookFirstFree(now.minus(Duration.ofMinutes(5)), now.plus(Duration.ofHours(1)));
+		return bookFirstFree("lea", now.minus(Duration.ofMinutes(5)), now.plus(Duration.ofHours(1)));
 	}
 
-	private Booking bookFirstFree(Instant from, Instant to) {
+	private Booking bookFirstFree(String username, Instant from, Instant to) {
 		var space = spaces.findAllWithPlace()
 			.stream()
 			.filter(s -> bookings.findOverlapping(List.of(s.getId()), BookingRepository.ACTIVE, from, to).isEmpty())
 			.findFirst()
 			.orElseThrow();
-		return bookings.saveAndFlush(new Booking(space, users.findByUsername("lea").orElseThrow(), from, to));
+		return bookings.saveAndFlush(new Booking(space, users.findByUsername(username).orElseThrow(), from, to));
 	}
 
 	/** The stats now. Tests compare before and after, as the app may have bookings of its own. */
@@ -286,7 +286,7 @@ class SiteControllerTests {
 		noShow.release(Instant.now());
 		bookings.saveAndFlush(noShow);
 		Instant later = Instant.now().truncatedTo(ChronoUnit.MINUTES).plus(Duration.ofHours(1));
-		bookFirstFree(later, later.plus(Duration.ofHours(1)));
+		bookFirstFree("hugo", later, later.plus(Duration.ofHours(1)));
 
 		assertThat(stats()).isEqualTo(before);
 	}
