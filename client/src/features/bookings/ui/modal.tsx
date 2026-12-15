@@ -17,7 +17,7 @@ const toBookable = (space: SpaceDetail): BookableSpace => ({
 })
 
 /** Books a desk or room. Design only for now: confirming shows the result but saves nothing. */
-export function BookingModal({ open, spaceId, onConfirm, onClose }: BookingModalProps) {
+export function BookingModal({ open, spaceId, onClose }: BookingModalProps) {
   const { data, error, refetch } = useSpace(spaceId)
 
   useEffect(() => {
@@ -51,7 +51,7 @@ export function BookingModal({ open, spaceId, onConfirm, onClose }: BookingModal
             <span className="absolute left-0 top-0 h-1 w-full bg-primary" />
             {data ? (
               // Keyed by id so the form resets when another space is opened
-              <BookingForm key={data.id} space={toBookable(data)} onConfirm={onConfirm} onClose={onClose} />
+              <BookingForm key={data.id} space={toBookable(data)} onClose={onClose} />
             ) : (
               <div className="p-8 md:p-10">
                 {error ? (

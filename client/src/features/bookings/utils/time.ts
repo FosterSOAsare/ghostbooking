@@ -29,3 +29,10 @@ export function firstFree(taken: string[]): [string, string] {
   // Nothing free before the day ends: the last slot, which the form will flag.
   return [toTime(dayEnd - 15), toTime(dayEnd)]
 }
+
+/** "14:30" today as an instant for the server, e.g. "2026-12-14T13:30:00.000Z". */
+export function todayAt(time: string) {
+  const date = new Date()
+  date.setHours(Number(time.slice(0, 2)), Number(time.slice(3)), 0, 0)
+  return date.toISOString()
+}

@@ -5,7 +5,6 @@ import { SpaceList } from '../features/bookings/ui/spaces'
 import type { FloorSpace } from '../features/floor-plan/actions'
 import { BookingModal } from '../features/bookings/ui/modal'
 import { useAuth } from '../features/shared/context/auth'
-import { addBooking } from '../features/shared/data/store'
 import { useClock } from '../features/shared/utils/clock'
 
 export function Bookings() {
@@ -73,9 +72,6 @@ export function Bookings() {
         spaceId={spaceId}
         buildingId={buildingId}
         floorId={floorId}
-        onConfirm={({ start, end }) => {
-          if (spaceId && user) addBooking(String(spaceId), `${start}-${end}`, user.username)
-        }}
         onClose={closeModal}
       />
     </main>

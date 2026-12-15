@@ -15,7 +15,5 @@ export interface BookingModalProps {
   spaceId: number | null
   buildingId: number | null
   floorId: number | null
-  /** Called when the booking is confirmed, with the chosen time. */
-  onConfirm: (time: { start: string; end: string }) => void
   onClose: () => void
 }

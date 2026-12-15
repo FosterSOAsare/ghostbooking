@@ -46,3 +46,22 @@ export interface SpaceDetail {
 }
 
 export const getSpace = (spaceId: number, signal?: AbortSignal) => api<SpaceDetail>(`/spaces/${spaceId}`, { signal })
+
+export interface BookingRequest {
+  spaceId: number
+  startAt: string
+  endAt: string
+}
+
+/** The booking just made. */
+export interface Booking {
+  id: number
+  spaceId: number
+  spaceName: string
+  startAt: string
+  endAt: string
+  status: 'BOOKED' | 'CHECKED_IN' | 'RELEASED' | 'ENDED'
+}
+
+/** Needs a signed-in user. A time someone else already has is refused with 409. */
+export const createBooking = (request: BookingRequest) => api<Booking>('/bookings', { body: request })

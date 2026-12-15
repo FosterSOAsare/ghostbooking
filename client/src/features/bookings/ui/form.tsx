@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { timeSlots } from '../../shared/data/time-slots'
-import type { BookableSpace, BookingModalProps } from '../types'
-import { clash, dayEnd, firstFree, nowInMinutes, toMinutes, toTime } from '../utils/time'
+import { useCreateBooking } from '../actions/queries'
+import type { BookableSpace } from '../types'
+import { clash, dayEnd, firstFree, nowInMinutes, todayAt, toMinutes, toTime } from '../utils/time'
 import { Booked } from './booked'
 import { DayBar } from './day'
 
@@ -10,20 +11,15 @@ const inputClass =
 const labelClass = 'eyebrow mb-2 block text-gray-400'
 
 /** The booking form for one space, then the confirmation once booked. */
-export function BookingForm({
-  space,
-  onConfirm,
-  onClose,
-}: {
-  space: BookableSpace
-  onConfirm: BookingModalProps['onConfirm']
-  onClose: () => void
-}) {
+export function BookingForm({ space, onClose }: { space: BookableSpace; onClose: () => void }) {
+  const createBooking = useCreateBooking()
   const [start, setStart] = useState(() => firstFree(space.taken)[0])
   const [end, setEnd] = useState(() => firstFree(space.taken)[1])
   const [people, setPeople] = useState(space.seats ? Math.min(2, space.seats) : 1)
   const [title, setTitle] = useState('')
   const [booked, setBooked] = useState(false)
+  // Every field starts filled in, so ticking this is what stops a booking by accident.
+  const [agreed, setAgreed] = useState(false)
   // Errors show once Confirm has been pressed, then follow each change.
   const [submitted, setSubmitted] = useState(false)
 
@@ -50,7 +46,8 @@ export function BookingForm({
       : space.seats && people > space.seats
         ? `${space.name} only has ${space.seats} seats.`
         : null
-  const canBook = !timeError && !peopleError
+  const agreeError = agreed ? null : 'Tick the box to confirm.'
+  const canBook = !timeError && !peopleError && !agreeError
 
   if (booked) return <Booked space={space} start={start} end={end} people={people} title={title} onClose={onClose} />
 
@@ -60,9 +57,11 @@ export function BookingForm({
       onSubmit={(e) => {
         e.preventDefault()
         setSubmitted(true)
-        if (!canBook) return
-        onConfirm({ start, end })
-        setBooked(true)
+        if (!canBook || createBooking.isPending) return
+        createBooking.mutate(
+          { spaceId: space.id, startAt: todayAt(start), endAt: todayAt(end) },
+          { onSuccess: () => setBooked(true) },
+        )
       }}
     >
       <div className="flex items-start justify-between gap-4">
@@ -153,6 +152,22 @@ export function BookingForm({
             />
           </div>
         )}
+
+        <div>
+          <label className="flex cursor-pointer items-start gap-3 text-sm text-gray-700">
+            <input
+              type="checkbox"
+              checked={agreed}
+              onChange={(e) => setAgreed(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-primary"
+            />
+            <span>
+              I'll check in between {start} and {toTime(toMinutes(start) + 15)}, by sensor or QR code. If I don't, the{' '}
+              {isRoom ? 'room' : 'desk'} is released for someone else.
+            </span>
+          </label>
+          {submitted && agreeError && <p className="mt-2 text-sm text-primary">{agreeError}</p>}
+        </div>
       </div>
 
       <div className="mt-8 flex gap-3">
@@ -165,11 +180,14 @@ export function BookingForm({
         </button>
         <button
           type="submit"
-          className="flex-[2] bg-primary px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:bg-black"
+          disabled={createBooking.isPending}
+          className="flex-[2] bg-primary px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:bg-black disabled:cursor-wait disabled:opacity-60"
         >
-          Confirm booking
+          {createBooking.isPending ? 'Booking…' : 'Confirm booking'}
         </button>
       </div>
+      {/* The server's answer when it refuses, e.g. someone else just booked this time. */}
+      {createBooking.error && <p className="mt-4 text-sm text-primary">{createBooking.error.message}</p>}
     </form>
   )
 }

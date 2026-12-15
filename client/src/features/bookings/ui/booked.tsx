@@ -36,7 +36,7 @@ export function Booked({ space, start, end, people, title, onClose }: Props) {
       </p>
       {title && <p className="mt-1 text-sm text-gray-500">“{title}”</p>}
       <p className="mx-auto mt-6 max-w-sm border-l-2 border-amber-500 bg-amber-50 p-4 text-left text-sm text-amber-900">
-        Check in by {toTime(toMinutes(start) + 15)}, by sensor or QR code, or the {isRoom ? 'room' : 'desk'} is
+        Check in between {start} and {toTime(toMinutes(start) + 15)}, by sensor or QR code, or the {isRoom ? 'room' : 'desk'} is
         released for someone else.
       </p>
       <button

@@ -1,6 +1,6 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import type { SpaceState } from '../../shared/data/states'
-import { getSpace, getSpacesWithStatus, getSpaceStats } from '.'
+import { createBooking, getSpace, getSpacesWithStatus, getSpaceStats } from '.'
 
 export const spacesWithStatusKey = (status: SpaceState | null, page: number) =>
   ['spaces', 'status', status, page] as const
@@ -29,4 +29,8 @@ export function useSpace(spaceId: number | null) {
     queryFn: ({ signal }) => getSpace(spaceId!, signal),
     enabled: spaceId !== null,
   })
+}
+
+export function useCreateBooking() {
+  return useMutation({ mutationFn: createBooking })
 }
