@@ -168,14 +168,3 @@ export const buildings: Building[] = [
     ],
   },
 ]
-
-/** Finds a space anywhere on the site, with the building and floor it is on. */
-export function findSpace(id: string): { building: Building; floor: Floor; space: Space } | null {
-  for (const building of buildings) {
-    for (const floor of building.floors) {
-      const space = floor.spaces.find((s) => s.id === id)
-      if (space) return { building, floor, space }
-    }
-  }
-  return null
-}
