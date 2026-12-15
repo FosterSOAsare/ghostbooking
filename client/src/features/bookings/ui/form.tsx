@@ -20,7 +20,7 @@ export function BookingForm({ space, onClose }: { space: BookableSpace; onClose:
   const [booked, setBooked] = useState(false)
   // Every field starts filled in, so ticking this is what stops a booking by accident.
   const [agreed, setAgreed] = useState(false)
-  // Errors show once Confirm has been pressed, then follow each change.
+  // A time that can't be booked is said at once. The other errors wait for Confirm, then follow each change.
   const [submitted, setSubmitted] = useState(false)
 
   // Only times from now on: start no earlier than now, end after the start.
@@ -31,6 +31,13 @@ export function BookingForm({ space, onClose }: { space: BookableSpace; onClose:
   const changeStart = (next: string) => {
     setStart(next)
     if (toMinutes(end) <= toMinutes(next)) setEnd(toTime(Math.min(toMinutes(next) + 60, dayEnd)))
+    createBooking.reset()
+  }
+
+  // The server's refusal was about the old time, so a new one clears it.
+  const changeEnd = (next: string) => {
+    setEnd(next)
+    createBooking.reset()
   }
 
   const isRoom = space.type === 'ROOM'
@@ -106,7 +113,7 @@ export function BookingForm({ space, onClose }: { space: BookableSpace; onClose:
             <label htmlFor="booking-end" className={labelClass}>
               End
             </label>
-            <select id="booking-end" value={end} onChange={(e) => setEnd(e.target.value)} className={inputClass}>
+            <select id="booking-end" value={end} onChange={(e) => changeEnd(e.target.value)} className={inputClass}>
               {endSlots.map((t) => (
                 <option key={t}>{t}</option>
               ))}
@@ -114,7 +121,12 @@ export function BookingForm({ space, onClose }: { space: BookableSpace; onClose:
           </div>
         </div>
 
-        {submitted && timeError && <p className="text-sm text-primary">{timeError}</p>}
+        {/* Not while booking: a live update can list this very booking as taken before the answer arrives. */}
+        {timeError && !createBooking.isPending && (
+          <p role="alert" className="text-sm text-primary">
+            {timeError}
+          </p>
+        )}
 
         {isRoom && (
           <div>
