@@ -85,7 +85,7 @@ export interface Booking {
 /** Still holds its space: not released or checked out. */
 export type ActiveBooking = Booking & { status: BookingStatus }
 
-/** Everyone's active bookings today, earliest first, for the admin page. */
+/** Everyone's active bookings today, earliest first. Needs a signed-in admin. */
 export const getBookings = (signal?: AbortSignal) => api<ActiveBooking[]>('/bookings', { signal })
 
 /** Needs a signed-in user. A time someone else already has is refused with 409. */

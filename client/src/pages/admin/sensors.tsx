@@ -1,7 +1,6 @@
 import { useSearchParams } from 'react-router'
 import { useSensorCounts } from '../../features/admin/actions/queries'
 import { BuildingSensors } from '../../features/admin/ui/building-sensors'
-import { RequireSignIn } from '../../features/auth/ui/protected'
 import { useBuildings } from '../../features/floor-plan/actions/queries'
 import { LoadError, Loading } from '../../features/shared/ui/loading'
 
@@ -17,11 +16,7 @@ export function AdminSensors() {
         Every sensor, the desk or room it is on, and its bookings today. Simulate a reading to see what it does: a
         person arriving checks in a booking, and a person leaving ends one that is checked in.
       </p>
-      <RequireSignIn reason="Sign in as an admin to see the sensors.">
-        {(user) =>
-          user.role === 'ADMIN' ? <Buildings /> : <p className="mt-8 text-sm text-gray-900">Only admins can see the sensors.</p>
-        }
-      </RequireSignIn>
+      <Buildings />
     </>
   )
 }

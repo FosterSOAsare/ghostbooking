@@ -71,8 +71,16 @@ class BookingControllerTests {
 	private final Instant now = Instant.now().truncatedTo(ChronoUnit.MINUTES);
 
 	@Test
-	void anyoneCanSeeTodaysBookingsButBookingNeedsSignIn() throws Exception {
-		mvc.perform(get("/api/bookings")).andExpect(status().isOk());
+	void onlyAdminsCanSeeEveryonesBookings() throws Exception {
+		mvc.perform(get("/api/bookings")).andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/bookings").header("Authorization", "Bearer " + tokenFor("lea")))
+			.andExpect(status().isForbidden());
+		mvc.perform(get("/api/bookings").header("Authorization", "Bearer " + tokenFor("admin")))
+			.andExpect(status().isOk());
+	}
+
+	@Test
+	void bookingNeedsSignIn() throws Exception {
 		mvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON).content("{}"))
 			.andExpect(status().isUnauthorized());
 	}
