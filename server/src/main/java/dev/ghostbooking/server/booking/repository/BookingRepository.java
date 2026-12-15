@@ -39,6 +39,20 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 			""")
 	List<Object[]> countHolding(Collection<Booking.Status> statuses, Instant now, Instant nextSlot);
 
+	/** The same for each building: [building id, status, count]. */
+	@Query("""
+			select b.space.floor.building.id, b.status, count(b) from Booking b
+			where b.status in :statuses and b.startAt <= :nextSlot and b.endAt > :now
+			and not exists (select e from Booking e where e.space = b.space and e.status in :statuses
+				and e.endAt > :now and e.startAt < b.startAt)
+			group by b.space.floor.building.id, b.status
+			""")
+	List<Object[]> countHoldingByBuilding(Collection<Booking.Status> statuses, Instant now, Instant nextSlot);
+
+	/** Every booking starting in [from, to), whatever its status. */
+	@Query("select b from Booking b where b.startAt >= :from and b.startAt < :to")
+	List<Booking> findStartingBetween(Instant from, Instant to);
+
 	/** Active bookings on a floor of that building that overlap [from, to), earliest first, with who booked them. */
 	@Query("""
 			select b from Booking b join fetch b.user

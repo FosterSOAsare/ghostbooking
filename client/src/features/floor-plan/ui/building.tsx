@@ -1,7 +1,8 @@
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
-import type { BuildingKind } from '../../shared/data/buildings'
 import type { Building as BuildingData } from '../actions'
+
+type BuildingKind = Lowercase<BuildingData['kind']>
 
 interface Props {
   building: BuildingData

@@ -1,4 +1,4 @@
-// What is happening at a space right now. Worked out from its bookings (see stateOf in availability.ts).
+// What is happening at a space right now. The server works it out from its bookings.
 export type SpaceState = 'AVAILABLE' | 'BOOKED' | 'CHECKED_IN'
 
 export const stateStyles: Record<SpaceState, { label: string; className: string }> = {

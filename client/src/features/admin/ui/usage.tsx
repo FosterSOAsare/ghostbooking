@@ -1,5 +1,5 @@
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import type { BuildingStats } from '../data/metrics'
+import type { BuildingStats } from '../actions'
 
 // The two coloured series passed the colour-blind check; available is the grey remainder of each bar.
 const series = [
@@ -11,14 +11,8 @@ const series = [
 const tick = { fontSize: 11, fill: '#6b7280' }
 
 /** Each building's spaces right now as one 100% bar, so buildings of different sizes compare. */
-export function UsageChart({ stats }: { stats: BuildingStats[] }) {
-  const data = stats.map((b) => ({
-    name: b.name,
-    total: b.total,
-    checkedIn: b.counts.CHECKED_IN,
-    booked: b.counts.BOOKED,
-    available: b.counts.AVAILABLE,
-  }))
+export function UsageChart({ buildings }: { buildings: BuildingStats[] }) {
+  const data = buildings.map((b) => ({ ...b, total: b.available + b.booked + b.checkedIn }))
 
   return (
     <div>
@@ -30,10 +24,10 @@ export function UsageChart({ stats }: { stats: BuildingStats[] }) {
           </li>
         ))}
       </ul>
-      <ResponsiveContainer width="100%" height={stats.length * 44 + 32}>
+      <ResponsiveContainer width="100%" height={buildings.length * 44 + 32}>
         <BarChart data={data} layout="vertical" stackOffset="expand" margin={{ top: 16, right: 8, bottom: 0, left: 0 }} barCategoryGap={14} accessibilityLayer>
           <XAxis type="number" tickFormatter={(v: number) => `${Math.round(v * 100)}%`} tick={tick} tickLine={false} axisLine={{ stroke: '#e5e7eb' }} />
-          <YAxis type="category" dataKey="name" width={190} tick={{ ...tick, fill: '#111827', fontSize: 13 }} tickLine={false} axisLine={false} />
+          <YAxis type="category" dataKey="name" width={156} tick={{ ...tick, fill: '#111827', fontSize: 13 }} tickLine={false} axisLine={false} />
           <Tooltip
             cursor={{ fill: '#f9fafb' }}
             content={({ active, payload }) =>

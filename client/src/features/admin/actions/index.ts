@@ -40,7 +40,29 @@ export type UplinkResult =
   | 'DUPLICATE'
   | 'OUT_OF_ORDER'
 
+/** A building's spaces in each status right now. */
+export interface BuildingStats {
+  id: number
+  name: string
+  available: number
+  booked: number
+  checkedIn: number
+}
+
+/** The dashboard's numbers. */
+export interface Stats {
+  /** Every booking that starts today is in exactly one. Cancelled ones are not kept. */
+  bookings: { checkedIn: number; released: number; waiting: number; later: number }
+  buildings: BuildingStats[]
+  /** How many spaces have a sensor. */
+  sensors: number
+  /** How many spaces are booked at each quarter hour of the day, "08:00" to "20:00". */
+  day: { time: string; spaces: number }[]
+}
+
 // All need a signed-in admin.
+
+export const getStats = (signal?: AbortSignal) => api<Stats>('/admin/stats', { signal })
 
 export const getBuildingSensors = (buildingId: number, signal?: AbortSignal) =>
   api<Sensor[]>(`/admin/buildings/${buildingId}/sensors`, { signal })

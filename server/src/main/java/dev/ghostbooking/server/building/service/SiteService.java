@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import dev.ghostbooking.server.booking.entity.Booking;
 import dev.ghostbooking.server.booking.repository.BookingRepository;
 import dev.ghostbooking.server.building.dto.BuildingResponse;
+import dev.ghostbooking.server.building.dto.BuildingStatsResponse;
 import dev.ghostbooking.server.building.dto.BuildingSummaryResponse;
 import dev.ghostbooking.server.building.dto.SpaceDetailResponse;
 import dev.ghostbooking.server.building.dto.SpacePageResponse;
@@ -171,6 +172,23 @@ public class SiteService {
 			}
 		}
 		return new SpaceStatsResponse(all, all - booked - checkedIn, booked, checkedIn);
+	}
+
+	/** The same for each building. */
+	public List<BuildingStatsResponse> getBuildingStats() {
+		Instant now = clock.instant();
+		var counts = new HashMap<Long, Map<Booking.Status, Long>>();
+		for (Object[] row : bookings.countHoldingByBuilding(BookingRepository.ACTIVE, now, SpaceStatus.nextSlot(now))) {
+			counts.computeIfAbsent((Long) row[0], id -> new EnumMap<>(Booking.Status.class))
+				.put((Booking.Status) row[1], (Long) row[2]);
+		}
+		return buildings.findSummaries().stream().map(building -> {
+			var held = counts.getOrDefault(building.id(), Map.of());
+			long booked = held.getOrDefault(Booking.Status.BOOKED, 0L);
+			long checkedIn = held.getOrDefault(Booking.Status.CHECKED_IN, 0L);
+			return new BuildingStatsResponse(building.id(), building.name(), building.spaces() - booked - checkedIn, booked,
+					checkedIn);
+		}).toList();
 	}
 
 	/** A space with its status now, from its active bookings today (earliest first). */
