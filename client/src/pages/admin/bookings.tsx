@@ -4,9 +4,9 @@ import { BookingList } from '../../features/bookings/ui/list'
 export function AdminBookings() {
   return (
     <>
-      <h1 className="text-4xl leading-tight">Bookings</h1>
+      <h1 className="text-3xl leading-tight sm:text-4xl">Bookings</h1>
       <p className="mt-3 text-sm text-gray-500">Every booking now and later today, across all sites.</p>
-      <div className="mt-8">
+      <div className="mt-6 sm:mt-8">
         <BookingList />
       </div>
     </>

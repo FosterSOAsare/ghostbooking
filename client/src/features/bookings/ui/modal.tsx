@@ -42,7 +42,7 @@ export function BookingModal({ open, spaceId, onClose }: BookingModalProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="booking-title"
-            className="relative w-full max-w-lg bg-white shadow-xl"
+            className="relative max-h-full w-full max-w-lg overflow-y-auto bg-white shadow-xl"
             initial={{ opacity: 0, y: 24, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.97 }}
@@ -53,7 +53,7 @@ export function BookingModal({ open, spaceId, onClose }: BookingModalProps) {
               // Keyed by id so the form resets when another space is opened
               <BookingForm key={data.id} space={toBookable(data)} onClose={onClose} />
             ) : (
-              <div className="p-8 md:p-10">
+              <div className="p-4 sm:p-8 md:p-10">
                 {error ? (
                   <LoadError message={error.message} onRetry={() => refetch()} />
                 ) : (

@@ -16,16 +16,17 @@ function pathBetween(a: BuildingData, b: BuildingData, i: number) {
   return `M ${a.mapX} ${a.mapY} Q ${cx} ${cy} ${b.mapX} ${b.mapY}`
 }
 
+/** The buildings where they stand, between parks and paths. On phones there is no room for that, so two to a row. */
 export function Site({ buildings, onSelect }: Props) {
   const paths = buildings.slice(1).map((b, i) => pathBetween(buildings[i], b, i))
 
   return (
-    <div className="relative h-[46rem] overflow-hidden border border-stone-200 bg-[#f7f5f1] shadow-sm">
+    <div className="relative overflow-hidden sm:h-[46rem] border border-stone-200 bg-[#f7f5f1] shadow-sm">
       {/* Parks */}
       {parks.map((p, i) => (
         <motion.div
           key={i}
-          className="absolute bg-[#e3e8dc]"
+          className="absolute hidden bg-[#e3e8dc] sm:block"
           style={{ left: `${p.x}%`, top: `${p.y}%`, width: `${p.w}%`, height: `${p.h}%`, borderRadius: p.radius }}
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -34,7 +35,7 @@ export function Site({ buildings, onSelect }: Props) {
       ))}
 
       {/* Walkways, drawn in */}
-      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <svg className="absolute inset-0 hidden h-full w-full sm:block" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         {paths.map((d, i) => (
           <motion.path
             key={d}
@@ -55,7 +56,7 @@ export function Site({ buildings, onSelect }: Props) {
       {trees.map((t, i) => (
         <motion.span
           key={i}
-          className="absolute rounded-full bg-[#b7c4a8] shadow-[2px_3px_0_rgba(0,0,0,0.06)]"
+          className="absolute hidden rounded-full bg-[#b7c4a8] sm:block shadow-[2px_3px_0_rgba(0,0,0,0.06)]"
           style={{ left: `${t.x}%`, top: `${t.y}%`, width: t.size, height: t.size }}
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
@@ -63,11 +64,13 @@ export function Site({ buildings, onSelect }: Props) {
         />
       ))}
 
-      {buildings.map((building, i) => (
-        <Building key={building.id} building={building} index={i} onSelect={onSelect} />
-      ))}
+      <div className="grid grid-cols-2 items-end gap-x-4 gap-y-8 p-4 sm:contents">
+        {buildings.map((building, i) => (
+          <Building key={building.id} building={building} index={i} onSelect={onSelect} />
+        ))}
+      </div>
 
-      <p className="eyebrow absolute bottom-5 left-6 text-stone-400">Select a building to see its floors</p>
+      <p className="eyebrow p-4 text-center text-stone-400 sm:absolute sm:bottom-5 sm:left-6 sm:p-0">Select a building to see its floors</p>
     </div>
   )
 }

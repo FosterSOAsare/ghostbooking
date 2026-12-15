@@ -49,10 +49,10 @@ export function Tile({ space, selected, onSelect }: Props) {
       title={`${style.label} · ${next}`}
       onClick={() => onSelect(space.id)}
       className={`relative flex w-full flex-col justify-between text-left transition-shadow hover:shadow-md ${
-        isRoom ? 'h-full p-4' : 'h-16 px-1.5 py-2'
+        isRoom ? 'h-full p-2 sm:p-4' : 'h-16 px-1.5 py-2'
       } ${style.className} ${selected ? 'outline-2 outline-offset-2 outline-charcoal' : ''}`}
     >
-      <span className="flex items-start justify-between gap-1">
+      <span className={`flex items-start justify-between gap-1 ${isRoom ? 'flex-wrap' : ''}`}>
         <span className={`whitespace-nowrap font-marcellus leading-tight ${isRoom ? 'text-lg' : 'text-sm'}`}>{space.name}</span>
         {!space.hasSensor && (
           <span className="border border-current px-0.5 text-[8px] font-bold tracking-widest opacity-60">QR</span>

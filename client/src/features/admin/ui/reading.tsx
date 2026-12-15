@@ -36,7 +36,7 @@ export function ReadingModal({ sensor, buildingId, onClose }: Props) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="reading-title"
-            className="relative max-h-full w-full max-w-lg overflow-y-auto bg-white p-8 shadow-xl md:p-10"
+            className="relative max-h-full w-full max-w-lg overflow-y-auto bg-white p-4 sm:p-8 shadow-xl md:p-10"
             initial={{ opacity: 0, y: 24, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.97 }}
@@ -78,7 +78,7 @@ function Content({ sensor, buildingId, onClose }: { sensor: Sensor; buildingId: 
       </p>
 
       <p className="eyebrow mt-6 text-gray-400">What the sensor sees</p>
-      <div className="mt-2 flex gap-2">
+      <div className="mt-2 flex flex-wrap gap-2">
         {choices.map((c) => (
           <button
             key={c}
@@ -115,7 +115,7 @@ function Content({ sensor, buildingId, onClose }: { sensor: Sensor; buildingId: 
           <button
             type="button"
             onClick={onClose}
-            className="mt-8 w-full border border-gray-300 px-6 py-3.5 text-[11px] font-bold uppercase tracking-widest text-gray-700 transition-colors hover:border-primary hover:text-primary"
+            className="mt-6 w-full border border-gray-300 px-6 py-3.5 text-[11px] font-bold uppercase tracking-widest text-gray-700 transition-colors hover:border-primary hover:text-primary"
           >
             Close
           </button>
@@ -127,7 +127,7 @@ function Content({ sensor, buildingId, onClose }: { sensor: Sensor; buildingId: 
             type="button"
             disabled={isPending}
             onClick={() => send(uplink)}
-            className="mt-8 w-full cursor-pointer bg-primary px-6 py-3.5 text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:bg-black disabled:cursor-default disabled:opacity-50"
+            className="mt-6 w-full cursor-pointer bg-primary px-6 py-3.5 text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:bg-black disabled:cursor-default disabled:opacity-50"
           >
             {isPending ? 'Sending…' : 'Send message'}
           </button>

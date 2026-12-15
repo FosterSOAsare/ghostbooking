@@ -43,7 +43,7 @@ export function AdminBuildings() {
 
   return (
     <>
-      <h1 className="text-4xl leading-tight">Buildings and QR codes</h1>
+      <h1 className="text-3xl leading-tight sm:text-4xl">Buildings and QR codes</h1>
       <p className="mt-3 max-w-xl text-sm leading-relaxed text-gray-500">
         {buildings && `${buildings.length} buildings and ${buildings.reduce((n, b) => n + b.spaces, 0)} spaces. `}
         Spaces with a sensor check people in on their own. Those without one need a QR code on the desk or door, so
@@ -51,11 +51,16 @@ export function AdminBuildings() {
       </p>
       {qrError && <p className="mt-3 text-sm text-primary">The QR code can't be shown. {qrError.message}</p>}
 
-      <div className="mt-10">
+      <div className="mt-6 sm:mt-10">
         {buildings && building ? (
           <div className="grid gap-8 lg:grid-cols-[16rem_1fr]">
             <BuildingPicker buildings={buildings} selectedId={building.id} onSelect={(id) => setParam('building', id)} />
-            <BuildingFloors building={building} onQr={(id) => setParam('qr', id)} />
+            <BuildingFloors
+              building={building}
+              buildings={buildings}
+              onSelect={(id) => setParam('building', id)}
+              onQr={(id) => setParam('qr', id)}
+            />
           </div>
         ) : error ? (
           <LoadError message={error.message} onRetry={() => refetch()} />

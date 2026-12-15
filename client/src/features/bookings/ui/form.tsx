@@ -7,7 +7,7 @@ import { Booked } from './booked'
 import { DayBar } from './day'
 
 const inputClass =
-  'w-full border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 focus:border-primary focus:outline-none'
+  'w-full border border-gray-200 bg-white px-4 py-3 text-base text-gray-900 sm:text-sm focus:border-primary focus:outline-none'
 const labelClass = 'eyebrow mb-2 block text-gray-400'
 
 /** The booking form for one space, then the confirmation once booked. */
@@ -60,7 +60,7 @@ export function BookingForm({ space, onClose }: { space: BookableSpace; onClose:
 
   return (
     <form
-      className="p-8 md:p-10"
+      className="p-4 sm:p-8 md:p-10"
       onSubmit={(e) => {
         e.preventDefault()
         setSubmitted(true)
@@ -95,7 +95,7 @@ export function BookingForm({ space, onClose }: { space: BookableSpace; onClose:
         </button>
       </div>
 
-      <div className="mt-8 space-y-5">
+      <div className="mt-6 space-y-5 sm:mt-8">
         <DayBar taken={space.taken} start={toMinutes(start)} end={toMinutes(end)} clashing={!!taken} />
 
         <div className="grid grid-cols-2 gap-4">
@@ -182,7 +182,7 @@ export function BookingForm({ space, onClose }: { space: BookableSpace; onClose:
         </div>
       </div>
 
-      <div className="mt-8 flex gap-3">
+      <div className="mt-6 flex gap-3 sm:mt-8">
         <button
           type="button"
           onClick={onClose}

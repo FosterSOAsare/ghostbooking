@@ -65,7 +65,8 @@ export function SpaceList({ username, onBook }: Props) {
     )
 
   return (
-    <section>
+    // At least a screen tall on phones, so there is room to scroll back up to a shorter list.
+    <section className="max-md:min-h-dvh">
       <StatusFilters
         filters={filters.map((f) => ({ value: f.value, label: f.label, count: stats && f.count(stats) }))}
         value={filter.value}
@@ -81,7 +82,7 @@ export function SpaceList({ username, onBook }: Props) {
           )}
         </div>
       ) : data.spaces.length === 0 ? (
-        <div className="mt-6 border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500">
+        <div className="mt-6 border border-dashed border-gray-300 p-4 text-center sm:p-8 text-sm text-gray-500">
           {username && !filter.status
             ? 'You have no spaces booked today. Book a free one from All spaces or the map.'
             : 'No spaces match this filter.'}
@@ -95,7 +96,7 @@ export function SpaceList({ username, onBook }: Props) {
           </ul>
 
           {data.totalPages > 1 && (
-            <nav className="mt-6 flex items-center justify-between" aria-label="Pages">
+            <nav className="mt-6 flex items-center justify-between gap-3" aria-label="Pages">
               <button
                 type="button"
                 className={pageButton}
@@ -104,7 +105,7 @@ export function SpaceList({ username, onBook }: Props) {
               >
                 Previous
               </button>
-              <p className="eyebrow text-gray-400">
+              <p className="eyebrow text-center text-gray-400">
                 Page {data.page + 1} of {data.totalPages} · {data.total} spaces
               </p>
               <button

@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { Building as BuildingData } from '../actions'
 
 type BuildingKind = Lowercase<BuildingData['kind']>
@@ -228,15 +228,15 @@ export function Building({ building, index, onSelect }: Props) {
     <motion.button
       type="button"
       onClick={() => onSelect(building.id)}
-      style={{ left: `${building.mapX}%`, top: `${building.mapY}%` }}
-      className="group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center"
+      style={{ '--x': `${building.mapX}%`, '--y': `${building.mapY}%` } as CSSProperties}
+      className="group flex min-w-0 flex-col items-center sm:absolute sm:left-(--x) sm:top-(--y) sm:-translate-x-1/2 sm:-translate-y-1/2"
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, type: 'spring', stiffness: 160, damping: 18 }}
       whileHover={{ y: -6 }}
       whileTap={{ scale: 0.97 }}
     >
-      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="overflow-visible" aria-hidden="true">
+      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="h-auto max-w-full overflow-visible sm:max-w-none" aria-hidden="true">
         {/* Ground shadow */}
         <polygon
           points={`${x0 - 6},${yb + 4} ${x1 + 8},${yb + 4} ${x1 + dx + 10},${yb - dy + 4} ${x0 + dx - 2},${yb - dy + 4}`}

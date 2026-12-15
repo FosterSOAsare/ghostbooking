@@ -58,11 +58,11 @@ export function Bookings() {
   )
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-12">
-      <div className="flex flex-col gap-6 border-b border-gray-200 pb-8 md:flex-row md:items-end md:justify-between">
+    <main className="mx-auto max-w-6xl p-4 sm:px-6 sm:py-12">
+      <div className="flex flex-col gap-4 border-b border-gray-200 pb-6 sm:gap-6 sm:pb-8 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="eyebrow text-primary">Bookings · Today</p>
-          <h1 className="mt-3 text-4xl leading-tight">Who has which space today</h1>
+          <h1 className="mt-3 text-3xl leading-tight sm:text-4xl">Who has which space today</h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-gray-500">
             Every desk and meeting room booked today, across all sites. Check in within 15 minutes of your start
             time, by sensor or by scanning the QR code. If nobody checks in, the booking is released and the space
@@ -75,7 +75,7 @@ export function Bookings() {
         </div>
       </div>
 
-      <div className="mt-10">
+      <div className="mt-6 sm:mt-10">
         {mine ? <MySpaces /> : <SpaceList onBook={book} />}
       </div>
 

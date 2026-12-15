@@ -32,7 +32,7 @@ export function Tower({ floors, selectedId, onSelect }: Props) {
               type="button"
               aria-pressed={selected}
               onClick={() => onSelect(floor.id)}
-              className={`relative block w-full border-x border-b px-5 py-4 text-left transition-colors ${
+              className={`relative block w-full border-x border-b px-4 py-3 text-left sm:px-5 sm:py-4 transition-colors ${
                 selected ? 'border-primary/40 bg-primary/5' : 'border-gray-300 bg-white hover:bg-gray-50'
               }`}
               initial={{ opacity: 0, y: 24 }}

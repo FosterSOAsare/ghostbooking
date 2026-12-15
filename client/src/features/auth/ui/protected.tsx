@@ -19,7 +19,7 @@ export function RequireSignIn({ reason, children }: Props) {
   const navigate = useNavigate()
 
   if (isPending) {
-    return <p className="eyebrow mx-auto max-w-md px-6 py-12 text-gray-400">Checking sign-in…</p>
+    return <p className="eyebrow mx-auto max-w-md p-4 sm:px-6 sm:py-12 text-gray-400">Checking sign-in…</p>
   }
   if (!user) {
     return <AuthModal open reason={reason} onClose={() => navigate('/map')} />

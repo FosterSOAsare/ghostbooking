@@ -9,7 +9,7 @@ export function MySpaces() {
   if (user) return <SpaceList username={user.username} />
   if (isPending) return <Loading label="Loading your spaces" />
   return (
-    <div className="border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500">
+    <div className="border border-dashed border-gray-300 p-4 text-center sm:p-8 text-sm text-gray-500">
       <p>Sign in to see your spaces.</p>
       <button
         type="button"

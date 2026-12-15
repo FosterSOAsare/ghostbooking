@@ -12,9 +12,9 @@ export function MapPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="mx-auto max-w-7xl px-6 py-12">
+      <main className="mx-auto max-w-7xl p-4 sm:px-6 sm:py-12">
         <Heading />
-        <div className="mt-10">
+        <div className="mt-6 sm:mt-10">
           {/* The site map, or the open building once it has loaded */}
           <AnimatePresence mode="wait">
             {!buildingId ? (

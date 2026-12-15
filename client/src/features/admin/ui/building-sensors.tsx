@@ -17,7 +17,7 @@ export function BuildingSensors({ building }: { building: Building }) {
   const floors = [...new Set(data?.map((sensor) => sensor.floor))]
 
   return (
-    <div className="mt-8 space-y-6">
+    <div className="mt-6 space-y-6 sm:mt-8">
       {!data ? (
         error ? (
           <LoadError message={error.message} onRetry={() => refetch()} />
@@ -25,7 +25,7 @@ export function BuildingSensors({ building }: { building: Building }) {
           <Loading label="Loading sensors" />
         )
       ) : data.length === 0 ? (
-        <p className="border border-gray-100 bg-white px-6 py-8 text-sm text-gray-500 shadow-sm">
+        <p className="border border-gray-100 bg-white p-4 sm:px-6 sm:py-8 text-sm text-gray-500 shadow-sm">
           {building.name} has no sensors.
         </p>
       ) : (

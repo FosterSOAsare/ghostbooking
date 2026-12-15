@@ -29,12 +29,12 @@ export function Plan({ spaces, selectedId, onSelect }: Props) {
 
   return (
     <motion.div variants={stagger} initial="hidden" animate="show" className={`relative border-[3px] bg-white ${wall}`}>
-      {/* Meeting rooms along the top wall, four to a row, each with a door onto the corridor */}
-      <div className="grid grid-cols-4">
-        {rooms.map((room, i) => (
+      {/* Meeting rooms along the top wall, four to a row (two on phones), each with a door onto the corridor */}
+      <div className="grid grid-cols-2 md:grid-cols-4">
+        {rooms.map((room) => (
           <div
             key={room.id}
-            className={`relative h-36 border-b-[3px] p-2 ${wall} ${i % 4 < 3 ? 'border-r-[3px]' : ''}`}
+            className={`relative h-36 border-b-[3px] border-r-[3px] p-2 max-md:even:border-r-0 md:nth-[4n]:border-r-0 ${wall}`}
           >
             <Tile space={room} selected={room.id === selectedId} onSelect={onSelect} />
             <span className="absolute -bottom-[3px] left-6 h-[3px] w-10 bg-white" aria-hidden="true" />
@@ -42,14 +42,14 @@ export function Plan({ spaces, selectedId, onSelect }: Props) {
         ))}
       </div>
 
-      <p className="eyebrow px-6 py-3 text-gray-300">Corridor</p>
+      <p className="eyebrow px-4 py-3 sm:px-6 text-gray-300">Corridor</p>
 
       {/* Open space: desks in pods of four */}
-      <section className="px-6 pb-12">
+      <section className="px-4 pb-10 sm:px-6 sm:pb-12">
         <p className="eyebrow text-gray-500">Open space</p>
-        <div className="mt-4 flex flex-wrap gap-6">
+        <div className="mt-4 flex flex-wrap gap-4 sm:gap-6">
           {pods(desks).map((pod) => (
-            <div key={pod[0].id} className="grid w-48 grid-cols-2 gap-1.5 bg-gray-100 p-1.5">
+            <div key={pod[0].id} className="grid w-full grid-cols-2 sm:w-48 gap-1.5 bg-gray-100 p-1.5">
               {pod.map((desk) => (
                 <Tile key={desk.id} space={desk} selected={desk.id === selectedId} onSelect={onSelect} />
               ))}
