@@ -19,7 +19,7 @@ import dev.ghostbooking.server.booking.dto.BookingResponse;
 import dev.ghostbooking.server.booking.service.BookingService;
 import jakarta.validation.Valid;
 
-/** Anyone can see today's bookings; booking and changing one needs a signed-in user. */
+/** Only an admin can see everyone's bookings; booking and changing your own needs a signed-in user. */
 @RestController
 @RequestMapping("/api/bookings")
 public class BookingController {

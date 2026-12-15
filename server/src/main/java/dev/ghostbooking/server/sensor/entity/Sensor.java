@@ -49,7 +49,7 @@ public class Sensor {
 
 	private Boolean occupied;
 
-	/** When occupied last changed, so "nobody there for 30 minutes" can be checked. */
+	/** When occupied last changed. */
 	@Column(name = "occupied_changed_at")
 	private Instant occupiedChangedAt;
 

@@ -1,22 +1,22 @@
-import { useSyncExternalStore } from 'react'
+import { lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { RequireSignIn } from './features/auth/ui/protected'
 import { FloorPlanProvider } from './features/floor-plan/context/floor-plan'
 import { useLiveUpdates } from './features/floor-plan/actions/live'
-import { getVersion, subscribe } from './features/shared/data/store'
 import { Header } from './features/shared/ui/header'
-import { AdminBookings } from './pages/admin/bookings'
-import { AdminBuildings } from './pages/admin/buildings'
 import { AdminLayout } from './pages/admin/layout'
-import { AdminMetrics } from './pages/admin/metrics'
-import { AdminSensors } from './pages/admin/sensors'
 import { Bookings } from './pages/bookings'
 import { CheckIn } from './pages/check-in'
 import { MapPage } from './pages/map'
 import { NotFoundPage } from './pages/not-found'
 
+// Only admins need these, and the charts are large, so each is downloaded when it is opened.
+const AdminMetrics = lazy(() => import('./pages/admin/metrics').then((m) => ({ default: m.AdminMetrics })))
+const AdminBookings = lazy(() => import('./pages/admin/bookings').then((m) => ({ default: m.AdminBookings })))
+const AdminBuildings = lazy(() => import('./pages/admin/buildings').then((m) => ({ default: m.AdminBuildings })))
+const AdminSensors = lazy(() => import('./pages/admin/sensors').then((m) => ({ default: m.AdminSensors })))
+
 function App() {
-  useSyncExternalStore(subscribe, getVersion)
   useLiveUpdates()
 
   return (

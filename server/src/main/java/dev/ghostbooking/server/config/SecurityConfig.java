@@ -30,7 +30,8 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 
 /**
  * Stateless token auth: register and login return a signed JWT, and every other request sends it as a Bearer
- * token. No sessions or cookies, so no CSRF token is needed. /api/admin/** is for ADMIN only.
+ * token. No sessions or cookies, so no CSRF token is needed. /api/admin/** and the list of bookings are for
+ * ADMIN only.
  */
 @Configuration
 @EnableConfigurationProperties(JwtProperties.class)
@@ -44,9 +45,11 @@ public class SecurityConfig {
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
 				.requestMatchers(SITE).permitAll()
-				.requestMatchers(HttpMethod.GET, "/api/health", "/api/bookings", "/api/stream").permitAll()
+				.requestMatchers(HttpMethod.GET, "/api/health", "/api/stream").permitAll()
 				.requestMatchers("/error").permitAll()
 				.requestMatchers("/api/admin/**").hasRole("ADMIN")
+				// It says who booked what
+				.requestMatchers(HttpMethod.GET, "/api/bookings").hasRole("ADMIN")
 				.anyRequest().authenticated())
 			.oauth2ResourceServer(server -> server.bearerTokenResolver(siteIgnoresToken())
 				.jwt(jwt -> jwt.jwtAuthenticationConverter(roleConverter())))

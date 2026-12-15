@@ -7,17 +7,20 @@ const links = [
   { to: '/map', label: 'Map' },
   { to: '/bookings', label: 'Bookings' },
 ]
+const adminLink = { to: '/admin', label: 'Admin' }
 
 export function Header() {
   const { user, openSignIn } = useAuth()
   const logout = useLogout()
+  const isAdmin = user?.role === 'ADMIN'
+
   return (
     <header className="border-b border-gray-100 bg-white">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 sm:gap-6 sm:px-6">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 sm:gap-6 sm:px-6">
         <span className="whitespace-nowrap py-5 font-marcellus text-lg text-gray-900 sm:text-xl">Ghost Booking</span>
 
         <nav className="flex gap-3 self-stretch sm:gap-8">
-          {links.map((link) => (
+          {(isAdmin ? [...links, adminLink] : links).map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
@@ -41,7 +44,10 @@ export function Header() {
           {/* People sign in before they can book, so everyone knows who booked what */}
           {user ? (
             <span className="flex items-center gap-1 border-l border-gray-200 pl-3 sm:gap-2.5 sm:pl-6">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-bold uppercase text-white">
+              {/* No room for it on phones next to the Admin link */}
+              <span
+                className={`h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-bold uppercase text-white ${isAdmin ? 'hidden sm:flex' : 'flex'}`}
+              >
                 {user.username.charAt(0)}
               </span>
               <span className="hidden text-sm font-semibold text-gray-900 sm:inline">{user.username}</span>

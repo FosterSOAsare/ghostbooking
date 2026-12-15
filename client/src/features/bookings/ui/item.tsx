@@ -1,46 +1,39 @@
-import type { Booking } from '../../shared/data/bookings'
 import { statusBadge } from '../../shared/data/statuses'
+import { hhmm } from '../../shared/utils/clock'
+import type { ActiveBooking } from '../actions'
+import { toMinutes, toTime } from '../utils/time'
 
-/** One booking. `actions` shows check in, cancel and check out: only for the person who booked it. */
-export function BookingItem({ time, space, location, user, status, note, actions }: Booking & { actions: boolean }) {
-  const badge = statusBadge[status]
+/** Check-in opens at the start and closes 15 minutes later. */
+function checkInNote(booking: ActiveBooking, now: string) {
+  if (booking.checkedInAt) {
+    const by = booking.checkInSource === 'SENSOR' ? 'sensor' : 'QR code'
+    return `Checked in at ${hhmm.format(new Date(booking.checkedInAt))} by ${by}`
+  }
+  const start = hhmm.format(new Date(booking.startAt))
+  const closes = toTime(toMinutes(start) + 15)
+  return start <= now ? `Check in by ${closes}` : `Check in between ${start} and ${closes}`
+}
+
+/** One booking on the admin page: the space, who has it and when, and whether they checked in. */
+export function BookingItem({ booking, now }: { booking: ActiveBooking; now: string }) {
+  const badge = statusBadge[booking.status]
 
   return (
     <li className="flex flex-col gap-4 border border-gray-100 bg-white p-5 shadow-sm transition-shadow hover:shadow-md md:flex-row md:items-center">
-      <div className="w-28 shrink-0">
-        <p className="text-sm font-semibold tabular-nums text-gray-900">{time}</p>
-        <p className="eyebrow mt-1 text-gray-400">Today</p>
-      </div>
-
       <div className="flex-1">
-        <p className="font-marcellus text-lg text-gray-900">{space}</p>
+        <p className="font-marcellus text-lg text-gray-900">{booking.spaceName}</p>
         <p className="text-xs text-gray-500">
-          {location} · {user}
+          {booking.spaceType === 'ROOM' ? 'Room' : 'Desk'} · {booking.building} · {booking.floor}
         </p>
-        <p className="mt-1 text-xs text-gray-400">{note}</p>
+        <p className="mt-2 text-xs text-gray-500">
+          <span className="font-semibold text-gray-900">{booking.username}</span> · {checkInNote(booking, now)}
+        </p>
       </div>
 
+      <p className="text-sm font-semibold tabular-nums text-gray-900">
+        {hhmm.format(new Date(booking.startAt))}–{hhmm.format(new Date(booking.endAt))}
+      </p>
       <span className={`eyebrow self-start px-3 py-1.5 md:self-center ${badge.className}`}>{badge.label}</span>
-
-      {actions && (
-        <div className="flex gap-2">
-          {status === 'BOOKED' && (
-            <>
-              <button className="bg-charcoal px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-white hover:bg-black">
-                Check in
-              </button>
-              <button className="border border-gray-300 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-gray-700 hover:border-primary hover:text-primary">
-                Cancel
-              </button>
-            </>
-          )}
-          {status === 'CHECKED_IN' && (
-            <button className="border border-gray-300 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-gray-700 hover:border-primary hover:text-primary">
-              Check out
-            </button>
-          )}
-        </div>
-      )}
     </li>
   )
 }

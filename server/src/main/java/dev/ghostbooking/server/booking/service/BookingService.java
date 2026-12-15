@@ -24,6 +24,7 @@ import dev.ghostbooking.server.booking.repository.BookingRepository;
 import dev.ghostbooking.server.building.repository.SpaceRepository;
 import dev.ghostbooking.server.common.exception.ApiException;
 import dev.ghostbooking.server.common.exception.NotFoundException;
+import dev.ghostbooking.server.sensor.dto.UplinkResponse;
 import dev.ghostbooking.server.user.repository.AppUserRepository;
 
 @Service
@@ -35,7 +36,7 @@ public class BookingService {
 	/** PostgreSQL's exclusion_violation: booking_no_overlap in V1. */
 	private static final String OVERLAP = "23P01";
 
-	/** PostgreSQL's unique_violation: booking_one_per_space_a_day in V4. */
+	/** PostgreSQL's unique_violation: booking_one_active_per_space_a_day in V5. */
 	private static final String DUPLICATE = "23505";
 
 	private final BookingRepository bookings;
@@ -97,7 +98,7 @@ public class BookingService {
 			}
 			if (hasSqlState(ex, DUPLICATE)) {
 				throw new ApiException(HttpStatus.CONFLICT,
-						"You can book " + space.getName() + " once a day, and you already have.");
+						"You already have a booking of " + space.getName() + " that day.");
 			}
 			throw ex;
 		}
@@ -148,6 +149,31 @@ public class BookingService {
 		return BookingResponse.from(booking);
 	}
 
+	/** What a space's sensor sees: someone arriving checks in the booking happening now, and leaving ends it. */
+	@Transactional
+	public UplinkResponse.Result applyReading(Long spaceId, boolean occupied) {
+		Instant now = clock.instant();
+		Booking booking = bookings.findNow(spaceId, BookingRepository.ACTIVE, now).orElse(null);
+		if (booking == null) {
+			return UplinkResponse.Result.NO_BOOKING;
+		}
+		boolean checkedIn = booking.getStatus() == Booking.Status.CHECKED_IN;
+		if (checkedIn == occupied) {
+			return occupied ? UplinkResponse.Result.STILL_THERE : UplinkResponse.Result.NOT_ARRIVED;
+		}
+		if (checkedIn) {
+			booking.end(now);
+			publishChange(booking);
+			return UplinkResponse.Result.ENDED;
+		}
+		if (!now.isBefore(booking.getStartAt().plus(CHECK_IN_WINDOW))) {
+			return UplinkResponse.Result.TOO_LATE;
+		}
+		booking.checkIn(now, Booking.CheckInSource.SENSOR);
+		publishChange(booking);
+		return UplinkResponse.Result.CHECKED_IN;
+	}
+
 	/**
 	 * Releases ghost bookings, freeing their spaces: nobody checked in within 15 minutes of the start. Bookings start on
 	 * the quarter hour, so that is when check-in closes; one second past it, so it has surely closed.
@@ -158,6 +184,16 @@ public class BookingService {
 		Instant now = clock.instant();
 		for (Booking booking : bookings.findMissed(now.minus(CHECK_IN_WINDOW))) {
 			booking.release(now);
+			publishChange(booking);
+		}
+	}
+
+	/** Ends checked-in bookings whose time is over, so the person can book the space again. */
+	@Scheduled(cron = "1 0/15 * * * *")
+	@Transactional
+	public void endFinished() {
+		for (Booking booking : bookings.findFinished(clock.instant())) {
+			booking.end(booking.getEndAt());
 			publishChange(booking);
 		}
 	}

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -20,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -164,6 +166,67 @@ class SiteControllerTests {
 		mvc.perform(get("/api/buildings/" + euralille().getId()).header("Authorization", "Bearer expired.or.bad"))
 			.andExpect(status().isOk());
 		mvc.perform(get(floor1Spaces()).header("Authorization", "Bearer expired.or.bad")).andExpect(status().isOk());
+	}
+
+	private String tokenFor(String username) throws Exception {
+		String body = mvc
+			.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"username\": \"" + username + "\", \"password\": \"password\"}"))
+			.andReturn()
+			.getResponse()
+			.getContentAsString();
+		return body.replaceAll(".*\"token\":\"([^\"]+)\".*", "$1");
+	}
+
+	/** What a QR code opens: building id, floor level, space name. */
+	private String checkInLink(Booking booking) {
+		var space = booking.getSpace();
+		var floor = space.getFloor();
+		return "/api/check-in/" + floor.getBuilding().getId() + "/" + floor.getLevel() + "/" + space.getName();
+	}
+
+	@Test
+	@Transactional
+	void aQrCodeOpensTheSpaceWithYourOwnBooking() throws Exception {
+		Booking booking = bookNow();
+
+		mvc.perform(get(checkInLink(booking)).header("Authorization", "Bearer " + tokenFor("lea")))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.id").value(booking.getSpace().getId()))
+			.andExpect(jsonPath("$.status").value("BOOKED"))
+			.andExpect(jsonPath("$.yourBooking.id").value(booking.getId()));
+		// Someone else sees that it is taken, but not by whom.
+		mvc.perform(get(checkInLink(booking)).header("Authorization", "Bearer " + tokenFor("hugo")))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.status").value("BOOKED"))
+			.andExpect(jsonPath("$.yourBooking").isEmpty())
+			.andExpect(content().string(not(containsString("\"lea\""))));
+	}
+
+	@Test
+	void aQrCodeNeedsSignInAndAKnownSpace() throws Exception {
+		mvc.perform(get("/api/check-in/1/1/Agora")).andExpect(status().isUnauthorized());
+		String lea = tokenFor("lea");
+		for (String link : List.of("1/1/Nope", "1/99/Agora", "999999/1/Agora")) {
+			mvc.perform(get("/api/check-in/" + link).header("Authorization", "Bearer " + lea))
+				.andExpect(status().isNotFound());
+		}
+	}
+
+	@Test
+	@Transactional
+	void mySpacesNeedSignInAndShowYourBooking() throws Exception {
+		Booking booking = bookNow();
+		String mine = "$.spaces[?(@.id == %d)].yourBooking.id".formatted(booking.getSpace().getId());
+
+		for (String path : List.of("/api/spaces/status?mine=true", "/api/spaces/stats?mine=true")) {
+			mvc.perform(get(path)).andExpect(status().isUnauthorized());
+		}
+		mvc.perform(get("/api/spaces/status?mine=true").header("Authorization", "Bearer " + tokenFor("lea")))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath(mine).value(booking.getId().intValue()));
+		mvc.perform(get("/api/spaces/status?mine=true").header("Authorization", "Bearer " + tokenFor("hugo")))
+			.andExpect(jsonPath(mine).isEmpty());
 	}
 
 	/** Books the first space on the site that is free now, from 5 minutes ago to an hour from now. */

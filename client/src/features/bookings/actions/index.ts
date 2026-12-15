@@ -1,6 +1,7 @@
 import type { FloorSpace } from '../../floor-plan/actions'
 import { api } from '../../shared/actions/api'
 import type { SpaceState } from '../../shared/data/states'
+import type { BookingStatus } from '../../shared/data/statuses'
 
 export const pageSize = 20
 
@@ -66,15 +67,26 @@ export interface BookingRequest {
   endAt: string
 }
 
-/** The booking just made. */
 export interface Booking {
   id: number
   spaceId: number
   spaceName: string
+  spaceType: 'DESK' | 'ROOM'
+  building: string
+  floor: string
+  username: string
   startAt: string
   endAt: string
-  status: 'BOOKED' | 'CHECKED_IN' | 'RELEASED' | 'ENDED'
+  status: BookingStatus | 'RELEASED' | 'ENDED'
+  checkedInAt: string | null
+  checkInSource: 'SENSOR' | 'QR' | null
 }
+
+/** Still holds its space: not released or checked out. */
+export type ActiveBooking = Booking & { status: BookingStatus }
+
+/** Everyone's active bookings today, earliest first. Needs a signed-in admin. */
+export const getBookings = (signal?: AbortSignal) => api<ActiveBooking[]>('/bookings', { signal })
 
 /** Needs a signed-in user. A time someone else already has is refused with 409. */
 export const createBooking = (request: BookingRequest) => api<Booking>('/bookings', { body: request })

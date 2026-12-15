@@ -1,27 +1,29 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
-import { currentBooking, isCheckedIn } from '../../shared/data/availability'
-import { findSpace } from '../../shared/data/buildings'
-import { choiceLabels, choicesFor, messageFor, sendReading, type SimulatedReading } from '../data/sensors'
+import { hhmm, useClock } from '../../shared/utils/clock'
+import type { Sensor } from '../actions'
+import { useSendUplink } from '../actions/queries'
+import { bookingAt, choiceLabels, choicesFor, resultText, toUplink, type ReadingChoice } from '../utils/reading'
 
 interface Props {
-  /** The space whose sensor sends the reading. */
-  spaceId: string | null
+  /** The sensor that sends the reading. */
+  sensor: Sensor | null
+  buildingId: number
   onClose: () => void
 }
 
-/** Write a sensor reading for a space, see it as JSON, and send it. Then shows what it did to the booking. */
-export function ReadingModal({ spaceId, onClose }: Props) {
+/** Write a reading for a sensor, see it as JSON, and send it. Then shows what it did to the booking. */
+export function ReadingModal({ sensor, buildingId, onClose }: Props) {
   useEffect(() => {
-    if (!spaceId) return
+    if (!sensor) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [spaceId, onClose])
+  }, [sensor, onClose])
 
   return (
     <AnimatePresence>
-      {spaceId && (
+      {sensor && (
         <motion.div
           key="reading-modal"
           className="fixed inset-0 z-[60] flex items-center justify-center p-4"
@@ -34,14 +36,14 @@ export function ReadingModal({ spaceId, onClose }: Props) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="reading-title"
-            className="relative w-full max-w-lg bg-white p-8 shadow-xl md:p-10"
+            className="relative max-h-full w-full max-w-lg overflow-y-auto bg-white p-8 shadow-xl md:p-10"
             initial={{ opacity: 0, y: 24, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.97 }}
             transition={{ type: 'spring', stiffness: 360, damping: 30 }}
           >
             <span className="absolute left-0 top-0 h-1 w-full bg-primary" />
-            <Content key={spaceId} spaceId={spaceId} onClose={onClose} />
+            <Content sensor={sensor} buildingId={buildingId} onClose={onClose} />
           </motion.div>
         </motion.div>
       )}
@@ -49,29 +51,30 @@ export function ReadingModal({ spaceId, onClose }: Props) {
   )
 }
 
-function Content({ spaceId, onClose }: { spaceId: string; onClose: () => void }) {
-  const found = findSpace(spaceId)
-  // Taken when the popup opens, so the booking still shows after a reading ends it.
-  const [booking] = useState(() => (found ? currentBooking(found.space) : null))
-  const [choices] = useState(() => (found ? choicesFor(found.space) : []))
-  const [choice, setChoice] = useState(choices[0])
-  const [sent, setSent] = useState<SimulatedReading | null>(null)
-
-  if (!found?.space.sensor || !booking || !choice) return null
-  const { building, floor, space } = found
-  const message = sent?.message ?? messageFor(space, choice)!
+function Content({ sensor, buildingId, onClose }: { sensor: Sensor; buildingId: number; onClose: () => void }) {
+  const now = useClock()
+  const booking = bookingAt(sensor, now)
+  const choices = choicesFor(booking)
+  const [chosen, setChoice] = useState<ReadingChoice | null>(null)
+  // A booking can start or end while the popup is open, which changes the choices.
+  const choice = chosen && choices.includes(chosen) ? chosen : choices[0]
+  const [receivedAt] = useState(() => new Date().toISOString())
+  const { mutate: send, data: sent, error, isPending } = useSendUplink()
+  const uplink = toUplink(sensor, buildingId, choice, receivedAt)
 
   return (
     <>
       <p className="eyebrow text-primary">Simulate a reading</p>
       <h2 id="reading-title" className="mt-2 text-3xl">
-        {message.deviceId}
+        {sensor.deviceId}
       </h2>
       <p className="mt-1 text-sm text-gray-500">
-        {space.type === 'ROOM' ? `Room ${space.name}` : `Desk ${space.name}`} · {building.name} · {floor.name}
+        {sensor.spaceType === 'ROOM' ? 'Room' : 'Desk'} {sensor.spaceName} · {sensor.floor}
       </p>
       <p className="mt-1 text-sm text-gray-900">
-        {booking.user} · {booking.time} · {isCheckedIn(booking) ? 'Checked in' : 'Booked, not checked in'}
+        {booking
+          ? `${booking.username} · ${hhmm.format(new Date(booking.startAt))}–${hhmm.format(new Date(booking.endAt))} · ${booking.status === 'CHECKED_IN' ? 'Checked in' : 'Booked, not checked in'}`
+          : 'No booking now'}
       </p>
 
       <p className="eyebrow mt-6 text-gray-400">What the sensor sees</p>
@@ -81,7 +84,7 @@ function Content({ spaceId, onClose }: { spaceId: string; onClose: () => void })
             key={c}
             type="button"
             aria-pressed={c === choice}
-            disabled={!!sent}
+            disabled={!!sent || isPending}
             onClick={() => setChoice(c)}
             className={`eyebrow border px-4 py-2.5 transition-colors disabled:cursor-default ${
               c === choice
@@ -96,14 +99,18 @@ function Content({ spaceId, onClose }: { spaceId: string; onClose: () => void })
 
       <p className="eyebrow mt-6 text-gray-400">{sent ? 'Message sent' : 'Message to send'}</p>
       <pre className="mt-2 overflow-x-auto bg-gray-900 p-4 font-mono text-xs leading-relaxed text-gray-100">
-        {JSON.stringify(message, null, 2)}
+        {JSON.stringify(uplink, null, 2)}
       </pre>
 
       {sent ? (
         <>
           <p className="eyebrow mt-6 text-gray-400">What it did</p>
-          <p className={`mt-2 text-sm ${sent.kind === 'change' ? 'font-semibold text-primary' : 'text-gray-900'}`}>
-            {sent.result}
+          <p
+            className={`mt-2 text-sm ${
+              sent.result === 'CHECKED_IN' || sent.result === 'ENDED' ? 'font-semibold text-primary' : 'text-gray-900'
+            }`}
+          >
+            {resultText[sent.result](booking?.username ?? 'Someone')}
           </p>
           <button
             type="button"
@@ -114,13 +121,17 @@ function Content({ spaceId, onClose }: { spaceId: string; onClose: () => void })
           </button>
         </>
       ) : (
-        <button
-          type="button"
-          onClick={() => setSent(sendReading(message))}
-          className="mt-8 w-full bg-primary px-6 py-3.5 text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:bg-black"
-        >
-          Send message
-        </button>
+        <>
+          {error && <p className="mt-6 text-sm text-primary">{error.message}</p>}
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={() => send(uplink)}
+            className="mt-8 w-full cursor-pointer bg-primary px-6 py-3.5 text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:bg-black disabled:cursor-default disabled:opacity-50"
+          >
+            {isPending ? 'Sending…' : 'Send message'}
+          </button>
+        </>
       )}
     </>
   )
