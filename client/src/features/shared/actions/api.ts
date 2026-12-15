@@ -1,7 +1,7 @@
 import { getToken } from './token'
 
 // Requests to the Spring server: /api on this site (Vite forwards it in development), or VITE_API_URL from .env.
-const base = import.meta.env.VITE_API_URL || '/api'
+export const base = import.meta.env.VITE_API_URL || '/api'
 
 /** A failed request. The message is ready to show to the user. */
 export class ApiError extends Error {

@@ -1,5 +1,7 @@
 package dev.ghostbooking.server.stream.controller;
 
+import java.io.IOException;
+
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -18,7 +20,7 @@ public class StreamController {
 	}
 
 	@GetMapping(path = "/api/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-	public SseEmitter stream() {
+	public SseEmitter stream() throws IOException {
 		return stream.open();
 	}
 

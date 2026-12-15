@@ -221,6 +221,12 @@ public class SiteService {
 				today.stream().map(b -> new SpaceDetailResponse.TimeRange(b.getStartAt(), b.getEndAt())).toList());
 	}
 
+	/** One space as the floor plan and the lists show it, with nobody's booking on it. */
+	public SpaceResponse getSpaceWithStatus(Long spaceId) {
+		Space space = spaces.findWithPlace(spaceId).orElseThrow(() -> new NotFoundException("Space", spaceId));
+		return toSpaceResponse(space, todaysBookings(List.of(spaceId)).getOrDefault(spaceId, List.of()), clock.instant());
+	}
+
 	/** The space with that name on that floor of the building, and this person's booking on it today if any. */
 	public SpaceResponse getUserSpace(String username, Long buildingId, int level, String name) {
 		Space space = spaces.findWithPlaceByName(buildingId, level, name)
