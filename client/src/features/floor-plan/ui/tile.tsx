@@ -1,12 +1,11 @@
 import { motion } from 'motion/react'
-import type { Space } from '../../shared/data/floors'
-import { nextChange, stateOf } from '../../shared/data/availability'
 import { stateStyles } from '../../shared/data/states'
+import type { FloorSpace } from '../actions'
 
 interface Props {
-  space: Space
+  space: FloorSpace
   selected: boolean
-  onSelect: (id: string) => void
+  onSelect: (id: number) => void
 }
 
 // Animated by the plan, which staggers the tiles in one after another.
@@ -36,9 +35,9 @@ function Seats({ seats }: { seats: number }) {
 }
 
 export function Tile({ space, selected, onSelect }: Props) {
-  const style = stateStyles[stateOf(space)]
+  const style = stateStyles[space.status]
   const isRoom = space.type === 'ROOM'
-  const next = nextChange(space)
+  const next = space.description
 
   return (
     <motion.button
@@ -55,7 +54,7 @@ export function Tile({ space, selected, onSelect }: Props) {
     >
       <span className="flex items-start justify-between gap-1">
         <span className={`whitespace-nowrap font-marcellus leading-tight ${isRoom ? 'text-lg' : 'text-sm'}`}>{space.name}</span>
-        {!space.sensor && (
+        {!space.hasSensor && (
           <span className="border border-current px-0.5 text-[8px] font-bold tracking-widest opacity-60">QR</span>
         )}
         {isRoom && (
@@ -64,12 +63,12 @@ export function Tile({ space, selected, onSelect }: Props) {
               <circle cx="12" cy="8" r="4" />
               <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" strokeLinecap="round" />
             </svg>
-            {space.seats} seats
+            {space.capacity} seats
           </span>
         )}
       </span>
 
-      {isRoom && space.seats && <Seats seats={space.seats} />}
+      {isRoom && space.capacity && <Seats seats={space.capacity} />}
 
       <span className="flex items-center gap-1">
         <span className="truncate text-[9px] font-bold uppercase tracking-wider">

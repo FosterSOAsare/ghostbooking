@@ -1,46 +1,61 @@
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router'
 import { AuthModal } from '../features/auth/ui/modal'
-import { BookingList } from '../features/bookings/ui/list'
-import { BookingModal, type BookableSpace } from '../features/bookings/ui/modal'
+import { MySpaces } from '../features/bookings/ui/mine'
+import { SpaceList } from '../features/bookings/ui/spaces'
+import { BookingSwitch } from '../features/bookings/ui/switch'
+import type { FloorSpace } from '../features/floor-plan/actions'
+import { BookingModal } from '../features/bookings/ui/modal'
 import { useAuth } from '../features/shared/context/auth'
-import { todaysBookings } from '../features/shared/data/bookings'
-import { findSpace } from '../features/shared/data/buildings'
-import { addBooking } from '../features/shared/data/store'
+import { useClock } from '../features/shared/utils/clock'
 
 export function Bookings() {
-  const { user, openSignIn } = useAuth()
-  // ?space=D-04 opens the booking modal for that space (the map's "Book this space" links here).
-  // An empty ?space= is "New booking": the modal opens and asks for a space first.
+  const { user } = useAuth()
+  const time = useClock()
+  // ?space=&building=&floor= opens the booking modal for that space (the map's "Book this space" links here).
   const [searchParams, setSearchParams] = useSearchParams()
   const open = searchParams.has('space')
-  const found = findSpace(searchParams.get('space') ?? '')
-  const toBook: BookableSpace | null =
-    found
-      ? {
-          id: found.space.id,
-          name: found.space.name,
-          type: found.space.type,
-          seats: found.space.seats,
-          location: `${found.building.name} · ${found.floor.name}`,
-          taken: (found.space.bookings ?? []).map((b) => b.time),
-        }
-      : null
+  const mine = searchParams.get('mine') === 'true'
+  const idParam = (name: string) => {
+    const id = Number(searchParams.get(name))
+    return id > 0 ? id : null
+  }
+  const spaceId = idParam('space')
+  const buildingId = idParam('building')
+  const floorId = idParam('floor')
 
-  const setSpace = useCallback(
-    (id: string | null, replace = false) =>
+  // Both lists have the same status filters, so the chosen one stays; the page starts over.
+  const showMine = (next: boolean) =>
+    setSearchParams(
+      (params) => {
+        if (next) params.set('mine', 'true')
+        else params.delete('mine')
+        params.delete('page')
+        return params
+      },
+      { replace: true },
+    )
+
+  const book = useCallback(
+    (space: FloorSpace) =>
+      setSearchParams((params) => {
+        params.set('space', String(space.id)); params.set('building', String(space.buildingId)); params.set('floor', String(space.floorId))
+        return params
+      }),
+    [setSearchParams],
+  )
+
+  const closeModal = useCallback(
+    () =>
       setSearchParams(
         (params) => {
-          if (id === null) params.delete('space')
-          else params.set('space', id)
+          params.delete('space');  params.delete('building');  params.delete('floor')
           return params
         },
-        { replace },
+        { replace: true },
       ),
     [setSearchParams],
   )
-  const closeModal = useCallback(() => setSpace(null, true), [setSpace])
-  const pickSpace = useCallback((id: string) => setSpace(id, true), [setSpace])
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-12">
@@ -54,43 +69,27 @@ export function Bookings() {
             goes back to the people who need it.
           </p>
         </div>
-        <div className="flex items-center gap-6">
-          <p className="eyebrow text-gray-400">Now · 10:20</p>
-          <button
-            type="button"
-            onClick={() => setSpace('')}
-            className="bg-primary px-6 py-3.5 text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:bg-black"
-          >
-            New booking
-          </button>
+        <div className="flex shrink-0 flex-wrap items-center gap-6">
+          <p className="eyebrow text-gray-400">Now · {time}</p>
+          <BookingSwitch mine={mine} onChange={showMine} />
         </div>
       </div>
 
       <div className="mt-10">
-        <BookingList
-          bookings={todaysBookings()}
-          user={user}
-          onSignIn={() => openSignIn()}
-        />
+        {mine ? <MySpaces /> : <SpaceList onBook={book} />}
       </div>
 
       {/* Signed out: sign in first, then the booking modal opens (user is set by then) */}
       <AuthModal
         open={open && !user}
-        reason={
-          toBook
-            ? `Sign in to book ${toBook.name}.`
-            : 'Sign in to book a desk or room.'
-        }
+        reason="Sign in to book a desk or room."
         onClose={closeModal}
       />
       <BookingModal
         open={open && !!user}
-        space={toBook}
-        onSpaceChange={pickSpace}
-        onConfirm={({ start, end }) => {
-          if (toBook && user) addBooking(toBook.id, `${start}-${end}`, user.username)
-        }}
+        spaceId={spaceId}
+        buildingId={buildingId}
+        floorId={floorId}
         onClose={closeModal}
       />
     </main>

@@ -3,7 +3,10 @@ import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useRef } from 'react'
 
 export interface QrSpace {
-  id: string
+  /** The code holds the building's id, the floor's level and the name: a name is only unique on its floor. */
+  buildingId: number
+  level: number
+  name: string
   /** "Desk D-13" or "Room Atlas". */
   label: string
   /** "Euralille Tower · Floor 3". */
@@ -16,7 +19,8 @@ interface Props {
 }
 
 /** The page a QR code opens: the check-in page for that space. */
-const checkInUrl = (id: string) => `${window.location.origin}/check-in/${encodeURIComponent(id)}`
+const checkInUrl = ({ buildingId, level, name }: QrSpace) =>
+  `${window.location.origin}/check-in/${buildingId}/${level}/${encodeURIComponent(name)}`
 
 /** Shows the QR code for one space, ready to download and print on a sticker. */
 export function QrModal({ space, onClose }: Props) {
@@ -49,7 +53,7 @@ export function QrModal({ space, onClose }: Props) {
             transition={{ type: 'spring', stiffness: 360, damping: 30 }}
           >
             <span className="absolute left-0 top-0 h-1 w-full bg-primary" />
-            <Content key={space.id} space={space} onClose={onClose} />
+            <Content key={checkInUrl(space)} space={space} onClose={onClose} />
           </motion.div>
         </motion.div>
       )}
@@ -59,7 +63,7 @@ export function QrModal({ space, onClose }: Props) {
 
 function Content({ space, onClose }: { space: QrSpace; onClose: () => void }) {
   const svgRef = useRef<SVGSVGElement>(null)
-  const url = checkInUrl(space.id)
+  const url = checkInUrl(space)
 
   // The downloaded file is the whole sticker, not just the code, so each one says which space it is for.
   function download() {
@@ -92,7 +96,7 @@ function Content({ space, onClose }: { space: QrSpace; onClose: () => void }) {
     const blob = new Blob([new XMLSerializer().serializeToString(sticker)], { type: 'image/svg+xml' })
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
-    link.download = `qr-${space.id}.svg`
+    link.download = `qr-${space.buildingId}-${space.level}-${space.name}.svg`
     link.click()
     URL.revokeObjectURL(link.href)
   }

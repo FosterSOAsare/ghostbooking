@@ -1,12 +1,13 @@
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
-import type { Building as BuildingData, BuildingKind } from '../../shared/data/buildings'
+import type { BuildingKind } from '../../shared/data/buildings'
+import type { Building as BuildingData } from '../actions'
 
 interface Props {
   building: BuildingData
   /** Position in the entrance sequence, for staggering. */
   index: number
-  onSelect: (id: string) => void
+  onSelect: (id: number) => void
 }
 
 // Proportions and materials for each kind of building.
@@ -27,10 +28,9 @@ const outline = 'stroke-[#a8a29e]'
 const glow = 'transition-colors duration-300 group-hover:fill-[#f3c9c4]'
 
 export function Building({ building, index, onSelect }: Props) {
-  const { kind } = building
+  const kind = building.kind.toLowerCase() as BuildingKind
   const s = shapes[kind]
-  const floors = building.floors.length
-  const spaces = building.floors.flatMap((f) => f.spaces)
+  const floors = building.floors
 
   // Oblique 3D: the side and top faces are pushed back by (dx, dy).
   const dx = Math.round(s.d * 0.75)
@@ -227,7 +227,7 @@ export function Building({ building, index, onSelect }: Props) {
     <motion.button
       type="button"
       onClick={() => onSelect(building.id)}
-      style={{ left: `${building.x}%`, top: `${building.y}%` }}
+      style={{ left: `${building.mapX}%`, top: `${building.mapY}%` }}
       className="group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center"
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
@@ -289,7 +289,7 @@ export function Building({ building, index, onSelect }: Props) {
         </span>
         <span className="eyebrow text-gray-400">{building.area}</span>
         <span className="mt-1.5 text-xs text-gray-500">
-          {floors} floors · {spaces.length} spaces
+          {floors} floors · {building.spaces} spaces
         </span>
       </span>
     </motion.button>
