@@ -51,6 +51,15 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 			""")
 	List<Booking> findAllOverlapping(Collection<Booking.Status> statuses, Instant from, Instant to);
 
+	/** The same for one person's bookings. */
+	@Query("""
+			select b from Booking b join fetch b.space s join fetch s.floor f join fetch f.building
+			left join fetch s.sensor join fetch b.user u
+			where u.username = :username and b.status in :statuses and b.startAt < :to and b.endAt > :from
+			order by b.startAt, s.name
+			""")
+	List<Booking> findUserOverlapping(String username, Collection<Booking.Status> statuses, Instant from, Instant to);
+
 	@Query("""
 			select b from Booking b join fetch b.space s join fetch s.floor f join fetch f.building
 			left join fetch s.sensor join fetch b.user

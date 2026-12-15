@@ -14,7 +14,7 @@ export interface SpacePage {
   total: number
 }
 
-/** How many spaces are in each status right now, across the whole site. */
+/** How many spaces are in each status right now, across the whole site or among the user's own. */
 export interface SpaceStats {
   all: number
   available: number
@@ -22,14 +22,16 @@ export interface SpaceStats {
   checkedIn: number
 }
 
-/** page counts from 0; no status means every space. */
-export function getSpacesWithStatus(status: SpaceState | null, page: number, signal?: AbortSignal) {
+/** page counts from 0; no status means every space. mine keeps only those the signed-in user has booked today. */
+export function getSpacesWithStatus(status: SpaceState | null, page: number, mine: boolean, signal?: AbortSignal) {
   const params = new URLSearchParams({ page: String(page), size: String(pageSize) })
   if (status) params.set('status', status)
+  if (mine) params.set('mine', 'true')
   return api<SpacePage>(`/spaces/status?${params}`, { signal })
 }
 
-export const getSpaceStats = (signal?: AbortSignal) => api<SpaceStats>('/spaces/stats', { signal })
+export const getSpaceStats = (mine: boolean, signal?: AbortSignal) =>
+  api<SpaceStats>(mine ? '/spaces/stats?mine=true' : '/spaces/stats', { signal })
 
 /** One space with where it is and the times already booked today. Who booked is not sent. */
 export interface SpaceDetail {

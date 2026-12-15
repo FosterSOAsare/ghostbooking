@@ -1,7 +1,9 @@
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router'
 import { AuthModal } from '../features/auth/ui/modal'
+import { MySpaces } from '../features/bookings/ui/mine'
 import { SpaceList } from '../features/bookings/ui/spaces'
+import { BookingSwitch } from '../features/bookings/ui/switch'
 import type { FloorSpace } from '../features/floor-plan/actions'
 import { BookingModal } from '../features/bookings/ui/modal'
 import { useAuth } from '../features/shared/context/auth'
@@ -13,6 +15,7 @@ export function Bookings() {
   // ?space=&building=&floor= opens the booking modal for that space (the map's "Book this space" links here).
   const [searchParams, setSearchParams] = useSearchParams()
   const open = searchParams.has('space')
+  const mine = searchParams.get('mine') === 'true'
   const idParam = (name: string) => {
     const id = Number(searchParams.get(name))
     return id > 0 ? id : null
@@ -20,6 +23,18 @@ export function Bookings() {
   const spaceId = idParam('space')
   const buildingId = idParam('building')
   const floorId = idParam('floor')
+
+  // Both lists have the same status filters, so the chosen one stays; the page starts over.
+  const showMine = (next: boolean) =>
+    setSearchParams(
+      (params) => {
+        if (next) params.set('mine', 'true')
+        else params.delete('mine')
+        params.delete('page')
+        return params
+      },
+      { replace: true },
+    )
 
   const book = useCallback(
     (space: FloorSpace) =>
@@ -54,11 +69,14 @@ export function Bookings() {
             goes back to the people who need it.
           </p>
         </div>
-        <p className="eyebrow text-gray-400">Now · {time}</p>
+        <div className="flex shrink-0 flex-wrap items-center gap-6">
+          <p className="eyebrow text-gray-400">Now · {time}</p>
+          <BookingSwitch mine={mine} onChange={showMine} />
+        </div>
       </div>
 
       <div className="mt-10">
-        <SpaceList onBook={book} />
+        {mine ? <MySpaces /> : <SpaceList onBook={book} />}
       </div>
 
       {/* Signed out: sign in first, then the booking modal opens (user is set by then) */}

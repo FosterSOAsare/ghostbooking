@@ -62,10 +62,14 @@ public class SecurityConfig {
 				.map(path -> (RequestMatcher) PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, path))
 				.toList());
 
-	/** An expired token left in the browser would otherwise make these public reads fail with 401. */
+	/**
+	 * An expired token left in the browser would otherwise make these public reads fail with 401. ?mine=true is the
+	 * exception: it needs to know who is asking.
+	 */
 	private static BearerTokenResolver siteIgnoresToken() {
 		var resolver = new DefaultBearerTokenResolver();
-		return request -> SITE.matches(request) ? null : resolver.resolve(request);
+		return request -> SITE.matches(request) && !"true".equals(request.getParameter("mine")) ? null
+				: resolver.resolve(request);
 	}
 
 	/** bcrypt, the same format as the seeded accounts. */

@@ -1,23 +1,27 @@
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { SpaceState } from '../../shared/data/states'
 import { createBooking, getSpace, getSpacesWithStatus, getSpaceStats } from '.'
 
-export const spacesWithStatusKey = (status: SpaceState | null, page: number) =>
-  ['spaces', 'status', status, page] as const
+// username is whose spaces to list; null lists everyone's. It is in the keys so one person never sees another's.
+export const spacesWithStatusKey = (username: string | null, status: SpaceState | null, page: number) =>
+  ['spaces', 'status', username, status, page] as const
 
-export const spaceStatsKey = ['spaces', 'stats'] as const
+export const spaceStatsKey = (username: string | null) => ['spaces', 'stats', username] as const
 
-/** A page of spaces with their status now. The last page stays on screen while the next one loads. */
-export function useSpacesWithStatus(status: SpaceState | null, page: number) {
+/** A page of spaces with their status now. The last page stays on screen while the next one of that list loads. */
+export function useSpacesWithStatus(username: string | null, status: SpaceState | null, page: number) {
   return useQuery({
-    queryKey: spacesWithStatusKey(status, page),
-    queryFn: ({ signal }) => getSpacesWithStatus(status, page, signal),
-    placeholderData: keepPreviousData,
+    queryKey: spacesWithStatusKey(username, status, page),
+    queryFn: ({ signal }) => getSpacesWithStatus(status, page, username !== null, signal),
+    placeholderData: (previous, query) => (query?.queryKey[2] === username ? previous : undefined),
   })
 }
 
-export function useSpaceStats() {
-  return useQuery({ queryKey: spaceStatsKey, queryFn: ({ signal }) => getSpaceStats(signal) })
+export function useSpaceStats(username: string | null) {
+  return useQuery({
+    queryKey: spaceStatsKey(username),
+    queryFn: ({ signal }) => getSpaceStats(username !== null, signal),
+  })
 }
 
 export const spaceKey = (spaceId: number) => ['spaces', spaceId] as const
@@ -31,6 +35,13 @@ export function useSpace(spaceId: number | null) {
   })
 }
 
+/** A new booking changes the lists, their counts and the space's taken times, so all of them are fetched again. */
 export function useCreateBooking() {
-  return useMutation({ mutationFn: createBooking })
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: createBooking,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['spaces'] })
+    },
+  })
 }

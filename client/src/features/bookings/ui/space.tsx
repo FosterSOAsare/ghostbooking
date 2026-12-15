@@ -1,8 +1,12 @@
 import type { FloorSpace } from '../../floor-plan/actions'
 import { stateStyles } from '../../shared/data/states'
+import { hhmm } from '../../shared/utils/clock'
+
+const toRange = (t: { startAt: string; endAt: string }) =>
+  `${hhmm.format(new Date(t.startAt))}–${hhmm.format(new Date(t.endAt))}`
 
 /** One space on the bookings page: what and where it is, its status now and when that changes. */
-export function SpaceRow({ space, onBook }: { space: FloorSpace; onBook: (space: FloorSpace) => void }) {
+export function SpaceRow({ space, onBook }: { space: FloorSpace; onBook?: (space: FloorSpace) => void }) {
   const style = stateStyles[space.status]
   const kind = space.type === 'ROOM' ? `Room · ${space.capacity} seats` : 'Desk'
 
@@ -18,10 +22,13 @@ export function SpaceRow({ space, onBook }: { space: FloorSpace; onBook: (space:
         <p className="text-xs text-gray-500">
           {kind} · {space.building} · {space.floor}
         </p>
+        {space.yourTimes?.length > 0 && (
+          <p className="mt-1 text-xs font-semibold text-primary">Yours {space.yourTimes.map(toRange).join(', ')}</p>
+        )}
       </div>
 
       <p className="text-sm font-semibold text-gray-900">{space.description}</p>
-      {space.status === 'AVAILABLE' ? (
+      {space.status === 'AVAILABLE' && onBook ? (
         <button
           type="button"
           onClick={() => onBook(space)}

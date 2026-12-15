@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -106,6 +107,45 @@ public class SiteService {
 		return new SpacePageResponse(items, found.getNumber(), found.getTotalPages(), found.getTotalElements());
 	}
 
+	/** The same, only for the spaces this person has booked today, the earliest booking first. */
+	public SpacePageResponse getUserSpacesWithStatus(String username, SpaceResponse.Status status, int page, int size) {
+		int number = Math.max(page, 0);
+		int perPage = Math.clamp(size, 1, 100);
+		List<SpaceResponse> found = userSpaces(username).stream()
+			.filter(space -> status == null || space.status() == status)
+			.toList();
+		List<SpaceResponse> items = found.stream().skip((long) number * perPage).limit(perPage).toList();
+
+		return new SpacePageResponse(items, number, Math.ceilDiv(found.size(), perPage), found.size());
+	}
+
+	public SpaceStatsResponse getUserSpaceStats(String username) {
+		List<SpaceResponse> found = userSpaces(username);
+		Map<SpaceResponse.Status, Long> counts = found.stream()
+			.collect(Collectors.groupingBy(SpaceResponse::status, Collectors.counting()));
+		return new SpaceStatsResponse(found.size(), counts.getOrDefault(SpaceResponse.Status.AVAILABLE, 0L),
+				counts.getOrDefault(SpaceResponse.Status.BOOKED, 0L),
+				counts.getOrDefault(SpaceResponse.Status.CHECKED_IN, 0L));
+	}
+
+	// A person books a handful of spaces a day, so these are filtered and paged here rather than in the query.
+	private List<SpaceResponse> userSpaces(String username) {
+		Map<Space, List<Booking>> yours = bookings
+			.findUserOverlapping(username, BookingRepository.ACTIVE, startOfToday(), startOfTomorrow())
+			.stream()
+			.collect(Collectors.groupingBy(Booking::getSpace, LinkedHashMap::new, Collectors.toList()));
+
+		// Everyone's bookings on them, as the status is the space's, not only yours.
+		Map<Long, List<Booking>> todayBookings = todaysBookings(yours.keySet().stream().map(Space::getId).toList());
+		Instant now = clock.instant();
+
+		return yours.entrySet()
+			.stream()
+			.map(e -> toSpaceResponse(e.getKey(), todayBookings.getOrDefault(e.getKey().getId(), List.of()), now,
+					e.getValue()))
+			.toList();
+	}
+
 	/** A page of the spaces in that status at that moment; every space if status is null. */
 	private Page<Space> findInStatus(SpaceResponse.Status status, Instant now, Pageable pageable) {
 		if (status == null) {
@@ -136,12 +176,20 @@ public class SiteService {
 
 	/** A space with its status now, from its active bookings today (earliest first). */
 	private SpaceResponse toSpaceResponse(Space space, List<Booking> todaysBookings, Instant now) {
+		return toSpaceResponse(space, todaysBookings, now, List.of());
+	}
+
+	private SpaceResponse toSpaceResponse(Space space, List<Booking> todaysBookings, Instant now,
+			List<Booking> yours) {
 		var status = SpaceStatus.fromBookings(todaysBookings, now);
 		var floor = space.getFloor();
 		return new SpaceResponse(space.getId(), space.getName(), space.getType(), space.getCapacity(),
 				floor.getBuilding().getId(), floor.getBuilding().getName(), floor.getId(), floor.getName(), status.status(),
-				status.changesAt(),
-				status.description(clock.getZone()), space.getSensor() != null);
+				status.changesAt(), status.description(clock.getZone()), space.getSensor() != null, toTimes(yours));
+	}
+
+	private static List<SpaceDetailResponse.TimeRange> toTimes(List<Booking> bookings) {
+		return bookings.stream().map(b -> new SpaceDetailResponse.TimeRange(b.getStartAt(), b.getEndAt())).toList();
 	}
 
 	/** Active bookings today on these spaces, by space id, earliest first. */
@@ -175,7 +223,7 @@ public class SiteService {
 				status.status(), status.changesAt(),
 				new SpaceDetailResponse.Place(building.getId(), building.getName()),
 				new SpaceDetailResponse.FloorPlace(floor.getId(), floor.getName(), floor.getLevel()),
-				today.stream().map(b -> new SpaceDetailResponse.TimeRange(b.getStartAt(), b.getEndAt())).toList());
+				toTimes(today));
 	}
 
 	private Instant startOfToday() {
