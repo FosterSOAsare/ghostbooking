@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import { BuildingPicker } from '../../features/admin/ui/buildings'
 import { FloorTable } from '../../features/admin/ui/floor'
 import { QrModal, type QrSpace } from '../../features/admin/ui/qr'
+import { useBuildings, useBuildingWithFloors } from '../../features/floor-plan/actions/queries'
 import { buildings, findSpace } from '../../features/shared/data/buildings'
 
 const spacesIn = (b: (typeof buildings)[number]) => b.floors.flatMap((f) => f.spaces)
@@ -13,9 +14,19 @@ export function AdminBuildings() {
   const building = buildings.find((b) => b.id === searchParams.get('building')) ?? buildings[0]
 
   const found = findSpace(searchParams.get('qr') ?? '')
-  const qr: QrSpace | null = found
+
+  // This page still lists the sample data, so the building's id and the floor's level come from the server.
+  const site = useBuildings()
+  const buildingName = (found?.building ?? building).name
+  const saved = useBuildingWithFloors(site.data?.find((b) => b.name === buildingName)?.id ?? null)
+  const level = saved.data?.floors.find((f) => f.name === found?.floor.name)?.level
+  const qrError = site.error ?? saved.error
+
+  const qr: QrSpace | null = found && saved.data && level !== undefined
     ? {
-        id: found.space.id,
+        buildingId: saved.data.id,
+        level,
+        name: found.space.name,
         label: found.space.type === 'ROOM' ? `Room ${found.space.name}` : `Desk ${found.space.name}`,
         location: `${found.building.name} · ${found.floor.name}`,
       }
@@ -56,6 +67,7 @@ export function AdminBuildings() {
           <div>
             <h2 className="text-3xl">{building.name}</h2>
             <p className="eyebrow mt-1 text-gray-400">{building.area}</p>
+            {qrError && <p className="mt-3 text-sm text-primary">QR codes can't be created now. {qrError.message}</p>}
           </div>
           {building.floors.map((floor) => (
             <FloorTable key={floor.id} floor={floor} onQr={(id) => setParam('qr', id)} />

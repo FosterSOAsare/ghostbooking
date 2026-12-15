@@ -86,7 +86,17 @@ public class SiteController {
 		return site.getAllSpaces();
 	}
 
-	/** Booking form and QR check-in page: one space, where it is, and today's booked times. */
+	/**
+	 * QR check-in page: the space in the code (building id, floor level, space name, e.g. /check-in/1/2/D-204), with
+	 * the signed-in user's booking on it today. Needs a token.
+	 */
+	@GetMapping("/check-in/{buildingId}/{level}/{name}")
+	public SpaceResponse userSpace(@AuthenticationPrincipal Jwt jwt, @PathVariable Long buildingId,
+			@PathVariable int level, @PathVariable String name) {
+		return site.getUserSpace(username(jwt), buildingId, level, name);
+	}
+
+	/** Booking form: one space, where it is, and today's booked times. */
 	@GetMapping("/spaces/{spaceId}")
 	public SpaceDetailResponse space(@PathVariable Long spaceId) {
 		return site.getSpace(spaceId);

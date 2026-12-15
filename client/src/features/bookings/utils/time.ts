@@ -4,6 +4,10 @@ export const toMinutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.sl
 export const toTime = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 export const toRange = (time: string) => time.split('-').map(toMinutes) as [number, number]
 
+/** 135 as "2 h 15 min", for text. */
+export const toDuration = (m: number) =>
+  [m >= 60 && `${Math.floor(m / 60)} h`, (m % 60 > 0 || m === 0) && `${m % 60} min`].filter(Boolean).join(' ')
+
 export const nowInMinutes = () => {
   const now = new Date()
   return now.getHours() * 60 + now.getMinutes()

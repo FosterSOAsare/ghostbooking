@@ -13,10 +13,10 @@ export function Header() {
   const logout = useLogout()
   return (
     <header className="border-b border-gray-100 bg-white">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6">
-        <span className="py-5 font-marcellus text-xl text-gray-900">Ghost Booking</span>
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 sm:gap-6 sm:px-6">
+        <span className="whitespace-nowrap py-5 font-marcellus text-lg text-gray-900 sm:text-xl">Ghost Booking</span>
 
-        <nav className="flex gap-8 self-stretch">
+        <nav className="flex gap-3 self-stretch sm:gap-8">
           {links.map((link) => (
             <NavLink
               key={link.to}
@@ -40,17 +40,17 @@ export function Header() {
         <div className="flex items-center gap-6">
           {/* People sign in before they can book, so everyone knows who booked what */}
           {user ? (
-            <span className="flex items-center gap-2.5 border-l border-gray-200 pl-6">
+            <span className="flex items-center gap-1 border-l border-gray-200 pl-3 sm:gap-2.5 sm:pl-6">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-bold uppercase text-white">
                 {user.username.charAt(0)}
               </span>
-              <span className="text-sm font-semibold text-gray-900">{user.username}</span>
+              <span className="hidden text-sm font-semibold text-gray-900 sm:inline">{user.username}</span>
               <button type="button" onClick={logout} aria-label="Sign out" title="Sign out" className="ml-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-primary hover:text-white focus-visible:bg-primary focus-visible:text-white focus-visible:outline-none active:bg-primary/90">
                 <LogOut className="h-4.5 w-4.5" strokeWidth={1.6} />
               </button>
             </span>
           ) : (
-            <button type="button" onClick={() => openSignIn()} className="group flex items-center gap-2.5 border-l border-gray-200 pl-6">
+            <button type="button" onClick={() => openSignIn()} className="group flex items-center gap-2.5 whitespace-nowrap border-l border-gray-200 pl-3 sm:pl-6">
               <span className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-300 text-gray-500 transition-colors group-hover:border-primary group-hover:text-primary">
                 <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden="true">
                   <circle cx="12" cy="8" r="4" />

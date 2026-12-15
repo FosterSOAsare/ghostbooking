@@ -221,6 +221,19 @@ public class SiteService {
 				today.stream().map(b -> new SpaceDetailResponse.TimeRange(b.getStartAt(), b.getEndAt())).toList());
 	}
 
+	/** The space with that name on that floor of the building, and this person's booking on it today if any. */
+	public SpaceResponse getUserSpace(String username, Long buildingId, int level, String name) {
+		Space space = spaces.findWithPlaceByName(buildingId, level, name)
+			.orElseThrow(() -> new NotFoundException("Space", name));
+		List<Booking> today = todaysBookings(List.of(space.getId())).getOrDefault(space.getId(), List.of());
+		var yours = today.stream()
+			.filter(b -> b.getUser().getUsername().equals(username))
+			.findFirst()
+			.map(b -> new SpaceResponse.YourBooking(b.getId(), b.getStartAt(), b.getEndAt(), b.getStatus()))
+			.orElse(null);
+		return toSpaceResponse(space, today, clock.instant(), yours);
+	}
+
 	private Instant startOfToday() {
 		return LocalDate.now(clock).atStartOfDay(clock.getZone()).toInstant();
 	}

@@ -49,6 +49,17 @@ export interface SpaceDetail {
 
 export const getSpace = (spaceId: number, signal?: AbortSignal) => api<SpaceDetail>(`/spaces/${spaceId}`, { signal })
 
+/** What a QR code says, as in the link: the building's id, the floor's level (0 is the ground floor), the space's name. */
+export interface ScannedSpace {
+  buildingId: string
+  level: string
+  name: string
+}
+
+/** The space in a QR code, with your own booking on it today. Needs a signed-in user. */
+export const getScannedSpace = ({ buildingId, level, name }: ScannedSpace, signal?: AbortSignal) =>
+  api<FloorSpace>(`/check-in/${[buildingId, level, name].map(encodeURIComponent).join('/')}`, { signal })
+
 export interface BookingRequest {
   spaceId: number
   startAt: string
@@ -70,3 +81,9 @@ export const createBooking = (request: BookingRequest) => api<Booking>('/booking
 
 /** Only your own, and only before you check in. */
 export const cancelBooking = (bookingId: number) => api<void>(`/bookings/${bookingId}`, { method: 'DELETE' })
+
+/** From the start until 15 minutes after; refused with 409 otherwise. */
+export const checkIn = (bookingId: number) => api<Booking>(`/bookings/${bookingId}/check-in`, { method: 'POST' })
+
+/** Ends the booking now and frees the space. */
+export const checkOut = (bookingId: number) => api<Booking>(`/bookings/${bookingId}/check-out`, { method: 'POST' })

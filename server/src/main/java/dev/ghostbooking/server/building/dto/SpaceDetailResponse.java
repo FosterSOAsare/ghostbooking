@@ -6,7 +6,7 @@ import java.util.List;
 import dev.ghostbooking.server.building.entity.Space;
 
 /**
- * One space with where it is and the times already booked today, for the booking form and the QR check-in page.
+ * One space with where it is and the times already booked today, for the booking form.
  * taken has times only: who booked is not shown here.
  */
 public record SpaceDetailResponse(Long id, String name, Space.Type type, Integer capacity, boolean hasSensor,

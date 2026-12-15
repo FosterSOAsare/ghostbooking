@@ -50,7 +50,7 @@ export interface FloorSpace {
   description: string
   /** Spaces without a sensor use QR check-in. */
   hasSensor: boolean
-  /** Your own booking on it today. Only filled in on My spaces. */
+  /** Your own booking on it today. Only filled in on My spaces and the check-in page. */
   yourBooking: { id: number; startAt: string; endAt: string; status: 'BOOKED' | 'CHECKED_IN' } | null
 }
 

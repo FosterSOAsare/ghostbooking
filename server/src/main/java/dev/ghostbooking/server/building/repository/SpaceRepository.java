@@ -74,6 +74,13 @@ public interface SpaceRepository extends JpaRepository<Space, Long> {
 	@Query("select s from Space s join fetch s.floor f join fetch f.building left join fetch s.sensor where s.id = :id")
 	Optional<Space> findWithPlace(Long id);
 
+	/** The same by what its QR code says. A building has one floor per level, and a floor one space per name. */
+	@Query("""
+			select s from Space s join fetch s.floor f join fetch f.building b left join fetch s.sensor
+			where b.id = :buildingId and f.level = :level and s.name = :name
+			""")
+	Optional<Space> findWithPlaceByName(Long buildingId, int level, String name);
+
 	/**
 	 * One space with its floor and building, locked FOR SHARE until the transaction ends: it can't be deleted or
 	 * changed while it is being booked, but others can book it at the same time (booking_no_overlap keeps them apart).

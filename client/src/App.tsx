@@ -12,6 +12,7 @@ import { AdminSensors } from './pages/admin/sensors'
 import { Bookings } from './pages/bookings'
 import { CheckIn } from './pages/check-in'
 import { MapPage } from './pages/map'
+import { NotFoundPage } from './pages/not-found'
 
 function App() {
   useSyncExternalStore(subscribe, getVersion)
@@ -34,11 +35,12 @@ function App() {
         </Route>
         
         <Route
-          path="/check-in/:spaceId"
+          path="/check-in/:buildingId/:level/:name"
           element={<RequireSignIn reason="Sign in to check in.">
             {(user) => <CheckIn user={user} />}
             </RequireSignIn>}
         />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </>
   )
