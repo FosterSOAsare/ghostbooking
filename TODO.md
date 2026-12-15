@@ -8,8 +8,6 @@ The map, the bookings pages, check-in and the admin pages all run on the server,
 
 ## To decide
 
-- [ ] Let people book a space again the same day once their booking has ended. Today an early check-out, or the sensor
-      seeing them leave, uses up their one booking of that space for the day
 - [ ] Random code in each QR link, so nobody can check in from home
 - [ ] People counting in rooms: simulated count, or people scanning a QR code as they enter
 
@@ -23,15 +21,9 @@ The map, the bookings pages, check-in and the admin pages all run on the server,
 ## Client
 
 - [ ] Booking form: say a time is taken as soon as it is chosen, not only on Confirm
-- [ ] Check out from My spaces
-- [ ] Lazy-load the admin pages (the build warns the bundle is over 500 kB)
 
 ## Tests
 
-- [ ] Releasing missed bookings
-- [ ] One booking of a space per person a day
-- [ ] My spaces (`?mine=true`)
-- [ ] QR check-in link
 - [ ] Client tests: there is no test setup yet
 
 ## Before outreach
@@ -44,8 +36,10 @@ The map, the bookings pages, check-in and the admin pages all run on the server,
 ## Done
 
 - [x] Accounts: register, sign in, admin role
-- [x] Bookings: create with no double-booking, cancel, QR check-in and check-out
+- [x] Bookings: create with no double-booking, one active booking of a space per person a day, cancel, QR check-in and
+      check-out
 - [x] Missed bookings released 15 minutes after the start
 - [x] Live updates from `GET /api/stream`
 - [x] Sensor readings: check in on arrival, end on leaving, duplicates and late messages handled
 - [x] Admin: dashboard, bookings, buildings and QR codes, sensors with simulated readings, for admins only
+- [x] Server tests for all of the above, except the live update stream
