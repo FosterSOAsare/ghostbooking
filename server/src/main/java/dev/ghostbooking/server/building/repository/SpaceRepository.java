@@ -8,10 +8,12 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import dev.ghostbooking.server.booking.entity.Booking;
 import dev.ghostbooking.server.building.entity.Space;
+import jakarta.persistence.LockModeType;
 
 public interface SpaceRepository extends JpaRepository<Space, Long> {
 
@@ -63,6 +65,14 @@ public interface SpaceRepository extends JpaRepository<Space, Long> {
 	/** One space with its floor and building loaded. */
 	@Query("select s from Space s join fetch s.floor f join fetch f.building left join fetch s.sensor where s.id = :id")
 	Optional<Space> findWithPlace(Long id);
+
+	/**
+	 * One space with its floor and building, locked FOR SHARE until the transaction ends: it can't be deleted or
+	 * changed while it is being booked, but others can book it at the same time (booking_no_overlap keeps them apart).
+	 */
+	@Lock(LockModeType.PESSIMISTIC_READ)
+	@Query("select s from Space s join fetch s.floor f join fetch f.building where s.id = :id")
+	Optional<Space> findForBooking(Long id);
 
 	/** How many rooms and desks each floor of a building has: [floor id, type, count]. */
 	@Query("""

@@ -73,7 +73,7 @@ public class BookingService {
 		if (!request.endAt().isAfter(clock.instant())) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "This time has already passed.");
 		}
-		var space = spaces.findWithPlace(request.spaceId())
+		var space = spaces.findForBooking(request.spaceId())
 			.orElseThrow(() -> new NotFoundException("Space", request.spaceId()));
 		var user = users.findByUsername(username).orElseThrow(AccountNotFoundException::new);
 
@@ -88,7 +88,7 @@ public class BookingService {
 			}
 			throw ex;
 		}
-		changed(booking);
+		publishChange(booking);
 		return BookingResponse.from(booking);
 	}
 
@@ -100,7 +100,7 @@ public class BookingService {
 			throw new ApiException(HttpStatus.CONFLICT, "Only a booking you have not checked in to can be cancelled.");
 		}
 		bookings.delete(booking);
-		changed(booking);
+		publishChange(booking);
 	}
 
 	/** Checking in from the app counts as a QR check-in: the person says they are there. */
@@ -120,7 +120,7 @@ public class BookingService {
 			throw new ApiException(HttpStatus.CONFLICT, "Check-in closed at " + time.format(closes) + ".");
 		}
 		booking.checkIn(now, Booking.CheckInSource.QR);
-		changed(booking);
+		publishChange(booking);
 		return BookingResponse.from(booking);
 	}
 
@@ -131,7 +131,7 @@ public class BookingService {
 			throw new ApiException(HttpStatus.CONFLICT, "Only a checked-in booking can be checked out.");
 		}
 		booking.end(clock.instant());
-		changed(booking);
+		publishChange(booking);
 		return BookingResponse.from(booking);
 	}
 
@@ -143,7 +143,8 @@ public class BookingService {
 		return booking;
 	}
 
-	private void changed(Booking booking) {
+	/** StreamService sends it to the clients once the transaction commits. */
+	private void publishChange(Booking booking) {
 		events.publishEvent(new BookingChanged(booking.getId(), booking.getSpace().getId()));
 	}
 
