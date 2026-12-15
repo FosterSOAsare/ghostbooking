@@ -1,0 +1,50 @@
+# The whole app on http://localhost:3000: docker compose up --build
+# Start again from an empty database: docker compose down -v
+
+name: ghostbooking
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ghostbooking
+      POSTGRES_USER: ghostbooking
+      # Only the other containers can reach the database: no port is published.
+      POSTGRES_PASSWORD: ghostbooking
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: while it sets itself up, PostgreSQL already answers on its socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "ghostbooking", "-d", "ghostbooking"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  server:
+    build: ./server
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/ghostbooking?user=ghostbooking&password=ghostbooking
+      # Empty: the container makes its own, so a restart signs everyone out. Set it to keep people signed in.
+      JWT_SECRET: ${JWT_SECRET:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 60s
+
+  client:
+    build: ./client
+    # This computer only: the demo accounts all have the password "password".
+    ports:
+      - "127.0.0.1:3000:80"
+    depends_on:
+      server:
+        condition: service_healthy
+        restart: true
+
+volumes:
+  db-data:
