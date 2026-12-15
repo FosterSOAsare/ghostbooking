@@ -5,6 +5,7 @@ import {
   checkIn,
   checkOut,
   createBooking,
+  getBookings,
   getScannedSpace,
   getSpace,
   getSpacesWithStatus,
@@ -66,6 +67,14 @@ export function useScannedSpace(username: string, scanned: ScannedSpace) {
   return useQuery({
     queryKey: ['spaces', 'scanned', username, scanned],
     queryFn: ({ signal }) => getScannedSpace(scanned, signal),
+  })
+}
+
+/** Everyone's bookings today. Under 'spaces' so live updates and booking changes fetch it again too. */
+export function useBookings() {
+  return useQuery({
+    queryKey: ['spaces', 'bookings'],
+    queryFn: ({ signal }) => getBookings(signal),
   })
 }
 
