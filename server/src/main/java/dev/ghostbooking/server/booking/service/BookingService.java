@@ -67,12 +67,14 @@ public class BookingService {
 
 	@Transactional
 	public BookingResponse create(String username, BookingRequest request) {
+		// Check timing for endat and startAt to make sure they are valid and in the future
 		if (!request.endAt().isAfter(request.startAt())) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "End must be after start.");
 		}
 		if (!request.endAt().isAfter(clock.instant())) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "This time has already passed.");
 		}
+		// fetch and lock the space to make sure it exists  and is not being changed by another transaction at the same time
 		var space = spaces.findForBooking(request.spaceId())
 			.orElseThrow(() -> new NotFoundException("Space", request.spaceId()));
 		var user = users.findByUsername(username).orElseThrow(AccountNotFoundException::new);

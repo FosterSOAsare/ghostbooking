@@ -65,6 +65,8 @@ CREATE TABLE booking (
 -- time slot is not enough, as 10:00-11:00 and 10:30-11:30 are different slots that still overlap.
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
+-- This  uses a GiST index to exclude overlapping bookings on the same space. 
+-- The WHERE clause makes it apply only to active bookings, so that ended or released bookings do not block new ones.
 ALTER TABLE booking ADD CONSTRAINT booking_no_overlap
     EXCLUDE USING gist (space_id WITH =, tstzrange(start_at, end_at) WITH &&)
     WHERE (status IN ('BOOKED', 'CHECKED_IN'));
