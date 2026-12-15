@@ -7,7 +7,7 @@ const toRange = (t: { startAt: string; endAt: string }) =>
   `${hhmm.format(new Date(t.startAt))}–${hhmm.format(new Date(t.endAt))}`
 
 /**
- * One space on the bookings page: what and where it is, its status now and when that changes. On My spaces, your
+ * One space on the bookings page: what and where it is, its status now and when that changes. If you booked it, your
  * booking's time and a way to cancel it instead.
  */
 export function SpaceRow({ space, onBook }: { space: FloorSpace; onBook?: (space: FloorSpace) => void }) {
@@ -29,7 +29,10 @@ export function SpaceRow({ space, onBook }: { space: FloorSpace; onBook?: (space
         </p>
       </div>
 
-      <p className="text-sm font-semibold tabular-nums text-gray-900">{booking ? toRange(booking) : space.description}</p>
+      <p className="text-sm font-semibold tabular-nums text-gray-900">
+        {/* onBook: among everyone's spaces, so say which are yours */}
+        {booking ? `${onBook ? 'Yours · ' : ''}${toRange(booking)}` : space.description}
+      </p>
       {booking?.status === 'BOOKED' ? (
         <CancelBooking
           bookingId={booking.id}

@@ -10,6 +10,7 @@ import {
   getSpacesWithStatus,
   getSpaceStats,
   type ScannedSpace,
+  type SpacePage,
 } from '.'
 
 // username is whose spaces to list; null lists everyone's. It is in the keys so one person never sees another's.
@@ -24,6 +25,21 @@ export function useSpacesWithStatus(username: string | null, status: SpaceState 
     queryKey: spacesWithStatusKey(username, status, page),
     queryFn: ({ signal }) => getSpacesWithStatus(status, page, username !== null, signal),
     placeholderData: (previous, query) => (query?.queryKey[2] === username ? previous : undefined),
+  })
+}
+
+const toYourBookings = (page: SpacePage) => new Map(page.spaces.map((s) => [s.id, s.yourBooking]))
+
+/**
+ * This person's bookings today by space id, to mark them in everyone's list, which doesn't say whose a booking is.
+ * Shares My spaces' first page; nobody books more spaces than that in a day.
+ */
+export function useYourBookings(username: string | null) {
+  return useQuery({
+    queryKey: spacesWithStatusKey(username ?? '', null, 0),
+    queryFn: ({ signal }) => getSpacesWithStatus(null, 0, true, signal),
+    enabled: username !== null,
+    select: toYourBookings,
   })
 }
 

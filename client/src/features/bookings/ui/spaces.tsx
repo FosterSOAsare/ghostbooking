@@ -1,9 +1,11 @@
 import { useSearchParams } from 'react-router'
 import type { FloorSpace } from '../../floor-plan/actions'
 import type { SpaceState } from '../../shared/data/states'
+import { useAuth } from '../../shared/context/auth'
 import { LoadError, Loading } from '../../shared/ui/loading'
+import { hhmm, useClock } from '../../shared/utils/clock'
 import type { SpaceStats } from '../actions'
-import { useSpacesWithStatus, useSpaceStats } from '../actions/queries'
+import { useSpacesWithStatus, useSpaceStats, useYourBookings } from '../actions/queries'
 import { StatusFilters } from './filters'
 import { SpaceRow } from './space'
 
@@ -40,6 +42,15 @@ export function SpaceList({ username, onBook }: Props) {
     page - 1,
   )
   const { data: stats } = useSpaceStats(username ?? null)
+
+  const { user } = useAuth()
+  const { data: yourBookings } = useYourBookings(user?.username ?? null)
+  const now = useClock()
+  // In everyone's list, a space you booked gets your booking on it, until it is over.
+  const withYours = (space: FloorSpace) => {
+    const yours = username ? null : yourBookings?.get(space.id)
+    return yours && hhmm.format(new Date(yours.endAt)) > now ? { ...space, yourBooking: yours } : space
+  }
 
   const setParams = (status: string | null, nextPage: number) =>
     setSearchParams(
@@ -79,7 +90,7 @@ export function SpaceList({ username, onBook }: Props) {
         <>
           <ul className={`mt-6 grid gap-3 transition-opacity md:grid-cols-2 ${isPlaceholderData ? 'opacity-60' : ''}`}>
             {data.spaces.map((space) => (
-              <SpaceRow key={space.id} space={space} onBook={onBook} />
+              <SpaceRow key={space.id} space={withYours(space)} onBook={onBook} />
             ))}
           </ul>
 
