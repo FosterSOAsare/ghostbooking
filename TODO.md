@@ -2,19 +2,21 @@
 
 The map, the bookings pages, check-in and the admin pages all run on the server, with live updates.
 
-## Sensors
-
-- [ ] Offline alert: no message for 30 minutes shows as "unknown", not "free"
-- [ ] Weak signal warning from rssi
-- [ ] Sensor feed: log of uplinks with duplicates and late messages flagged
-- [ ] Simulator posting uplinks on its own: normal, chaos and sensor-failure scenarios, fast-forward clock, fixed seed
-
 ## Before outreach
 
 - [ ] Docker Compose: Spring Boot, PostgreSQL and the React client in one command
 - [ ] README: pitch, architecture diagram, design decisions
 - [ ] GitHub Actions running the tests
 - [ ] 2-minute demo video
+
+## Open questions
+
+Left out for now: they depend on how the real sensors behave.
+
+- After how long without a message should a space show as "unknown" instead of free?
+- How weak should a sensor's signal (rssi) get before an admin is warned?
+- Would admins use a log of every message, with duplicates and late ones marked?
+- Is sending readings by hand enough, or should a simulator play out a whole day, with messy data and failing sensors?
 
 ## Done
 
@@ -27,4 +29,5 @@ The map, the bookings pages, check-in and the admin pages all run on the server,
 - [x] Sensor readings: check in on arrival, end 15 minutes after leaving, duplicates and late messages handled
 - [x] Admin: dashboard for today, 7 or 30 days, bookings, buildings and QR codes, sensors with simulated readings, for admins only
 - [x] Admin pages downloaded only when opened
+- [x] Every page works on phones and tablets
 - [x] Server tests for all of the above, except the live update stream and the 7 and 30 day numbers
