@@ -33,6 +33,9 @@ public class BookingService {
 	/** Check-in opens at the start and closes this long after. */
 	static final Duration CHECK_IN_WINDOW = Duration.ofMinutes(15);
 
+	/** A sensor has to see nobody for this long before the booking ends, so a break doesn't lose the space. */
+	static final Duration AWAY_LIMIT = Duration.ofMinutes(15);
+
 	/** PostgreSQL's exclusion_violation: booking_no_overlap in V1. */
 	private static final String OVERLAP = "23P01";
 
@@ -149,7 +152,10 @@ public class BookingService {
 		return BookingResponse.from(booking);
 	}
 
-	/** What a space's sensor sees: someone arriving checks in the booking happening now, and leaving ends it. */
+	/**
+	 * What a space's sensor sees: someone arriving checks in the booking happening now. Leaving starts the 15 minutes after
+	 * which it ends.
+	 */
 	@Transactional
 	public UplinkResponse.Result applyReading(Long spaceId, boolean occupied) {
 		Instant now = clock.instant();
@@ -157,14 +163,11 @@ public class BookingService {
 		if (booking == null) {
 			return UplinkResponse.Result.NO_BOOKING;
 		}
-		boolean checkedIn = booking.getStatus() == Booking.Status.CHECKED_IN;
-		if (checkedIn == occupied) {
-			return occupied ? UplinkResponse.Result.STILL_THERE : UplinkResponse.Result.NOT_ARRIVED;
+		if (booking.getStatus() == Booking.Status.CHECKED_IN) {
+			return applyPresence(booking, occupied, now);
 		}
-		if (checkedIn) {
-			booking.end(now);
-			publishChange(booking);
-			return UplinkResponse.Result.ENDED;
+		if (!occupied) {
+			return UplinkResponse.Result.NOT_ARRIVED;
 		}
 		if (!now.isBefore(booking.getStartAt().plus(CHECK_IN_WINDOW))) {
 			return UplinkResponse.Result.TOO_LATE;
@@ -196,6 +199,31 @@ public class BookingService {
 			booking.end(booking.getEndAt());
 			publishChange(booking);
 		}
+	}
+
+	/** Ends bookings whose person left 15 minutes ago and didn't come back. Every minute, as people leave at any time. */
+	@Scheduled(cron = "0 * * * * *")
+	@Transactional
+	public void endAbandoned() {
+		Instant now = clock.instant();
+		for (Booking booking : bookings.findAbandoned(now.minus(AWAY_LIMIT))) {
+			booking.end(now);
+			publishChange(booking);
+		}
+	}
+
+	/** Only the first "nobody there" counts: sensors repeat themselves, and that must not restart the 15 minutes. */
+	private UplinkResponse.Result applyPresence(Booking booking, boolean occupied, Instant now) {
+		boolean away = booking.getAwaySince() != null;
+		if (occupied && away) {
+			booking.comeBack();
+			publishChange(booking);
+		}
+		else if (!occupied && !away) {
+			booking.leave(now);
+			publishChange(booking);
+		}
+		return occupied ? UplinkResponse.Result.STILL_THERE : UplinkResponse.Result.AWAY;
 	}
 
 	private Booking own(String username, Long id) {

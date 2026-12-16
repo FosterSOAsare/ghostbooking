@@ -214,15 +214,17 @@ class SensorControllerTests {
 	}
 
 	@Test
-	void leavingEndsTheBookingAndFreesTheSpace() throws Exception {
+	void leavingKeepsTheBookingAndComingBackClearsIt() throws Exception {
 		Booking booking = checkedIn("lea", -5, 60);
 
-		expectResult(F_CNT, false, "ENDED");
+		expectResult(F_CNT, false, "AWAY");
 
-		Booking saved = saved(booking);
-		assertThat(saved.getStatus()).isEqualTo(Booking.Status.ENDED);
-		assertThat(saved.getEndedAt()).isNotNull();
-		expectResult(F_CNT + 1, true, "NO_BOOKING");
+		Booking away = saved(booking);
+		assertThat(away.getStatus()).isEqualTo(Booking.Status.CHECKED_IN);
+		assertThat(away.getAwaySince()).isNotNull();
+
+		expectResult(F_CNT + 1, true, "STILL_THERE");
+		assertThat(saved(booking).getAwaySince()).isNull();
 	}
 
 	@Test

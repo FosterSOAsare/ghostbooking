@@ -73,7 +73,7 @@ function Content({ sensor, buildingId, onClose }: { sensor: Sensor; buildingId: 
       </p>
       <p className="mt-1 text-sm text-gray-900">
         {booking
-          ? `${booking.username} · ${hhmm.format(new Date(booking.startAt))}–${hhmm.format(new Date(booking.endAt))} · ${booking.status === 'CHECKED_IN' ? 'Checked in' : 'Booked, not checked in'}`
+          ? `${booking.username} · ${hhmm.format(new Date(booking.startAt))}–${hhmm.format(new Date(booking.endAt))} · ${booking.awaySince ? `Away since ${hhmm.format(new Date(booking.awaySince))}` : booking.status === 'CHECKED_IN' ? 'Checked in' : 'Booked, not checked in'}`
           : 'No booking now'}
       </p>
 
@@ -107,7 +107,7 @@ function Content({ sensor, buildingId, onClose }: { sensor: Sensor; buildingId: 
           <p className="eyebrow mt-6 text-gray-400">What it did</p>
           <p
             className={`mt-2 text-sm ${
-              sent.result === 'CHECKED_IN' || sent.result === 'ENDED' ? 'font-semibold text-primary' : 'text-gray-900'
+              sent.result === 'CHECKED_IN' || sent.result === 'AWAY' ? 'font-semibold text-primary' : 'text-gray-900'
             }`}
           >
             {resultText[sent.result](booking?.username ?? 'Someone')}

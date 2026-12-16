@@ -98,6 +98,11 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 	@Query("select b from Booking b where b.status = CHECKED_IN and b.endAt <= :now")
 	List<Booking> findFinished(Instant now);
 
+	/** Checked-in bookings left by then. Locked, so one whose person comes back is not ended. */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select b from Booking b where b.status = CHECKED_IN and b.awaySince <= :leftBy")
+	List<Booking> findAbandoned(Instant leftBy);
+
 	/** The booking happening now on a space. Locked, so it is not released or checked out at the same time. */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("""

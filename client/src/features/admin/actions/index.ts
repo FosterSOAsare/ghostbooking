@@ -32,7 +32,7 @@ export interface Uplink {
 
 export type UplinkResult =
   | 'CHECKED_IN'
-  | 'ENDED'
+  | 'AWAY'
   | 'STILL_THERE'
   | 'NOT_ARRIVED'
   | 'TOO_LATE'

@@ -23,7 +23,7 @@ import jakarta.persistence.ManyToOne;
 public class Booking {
 
 	/**
-	 * BOOKED -> CHECKED_IN -> ENDED (end time, QR check-out, or the sensor sees the person leave).
+	 * BOOKED -> CHECKED_IN -> ENDED (end time, QR check-out, or the sensor sees nobody for 15 minutes).
 	 * BOOKED -> RELEASED when nobody checks in within 15 minutes of the start: a ghost booking.
 	 */
 	public enum Status {
@@ -63,7 +63,11 @@ public class Booking {
 	@Column(name = "check_in_source")
 	private CheckInSource checkInSource;
 
-	/** When it was released, checked out, or ended because the sensor saw the person leave. */
+	/** Since when the sensor has seen nobody there; null while the person is there. */
+	@Column(name = "away_since")
+	private Instant awaySince;
+
+	/** When it was released, checked out, or ended because the sensor saw nobody for 15 minutes. */
 	@Column(name = "ended_at")
 	private Instant endedAt;
 
@@ -93,10 +97,18 @@ public class Booking {
 		this.endedAt = at;
 	}
 
-	/** Checked out, or the sensor saw the person leave. */
+	/** Checked out, its time is over, or the sensor saw nobody for 15 minutes. */
 	public void end(Instant at) {
 		this.status = Status.ENDED;
 		this.endedAt = at;
+	}
+
+	public void leave(Instant at) {
+		this.awaySince = at;
+	}
+
+	public void comeBack() {
+		this.awaySince = null;
 	}
 
 	public Long getId() {
@@ -129,6 +141,10 @@ public class Booking {
 
 	public CheckInSource getCheckInSource() {
 		return checkInSource;
+	}
+
+	public Instant getAwaySince() {
+		return awaySince;
 	}
 
 	public Instant getEndedAt() {

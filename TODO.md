@@ -24,7 +24,7 @@ The map, the bookings pages, check-in and the admin pages all run on the server,
 - [x] Booking form says a time is taken as soon as it is chosen
 - [x] Missed bookings released 15 minutes after the start, checked-in ones ended at their end time
 - [x] Live updates from `GET /api/stream`
-- [x] Sensor readings: check in on arrival, end on leaving, duplicates and late messages handled
+- [x] Sensor readings: check in on arrival, end 15 minutes after leaving, duplicates and late messages handled
 - [x] Admin: dashboard for today, 7 or 30 days, bookings, buildings and QR codes, sensors with simulated readings, for admins only
 - [x] Admin pages downloaded only when opened
 - [x] Server tests for all of the above, except the live update stream and the 7 and 30 day numbers

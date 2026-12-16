@@ -67,6 +67,9 @@ export function SensorTable({ floor, sensors, onSimulate }: Props) {
                           ? `Checked in by ${booking.checkInSource === 'SENSOR' ? 'sensor' : 'QR code'} at ${toTime(booking.checkedInAt)}`
                           : 'Not checked in'}
                       </span>
+                      {booking.awaySince && (
+                        <span className="block text-xs font-semibold text-primary">Away since {toTime(booking.awaySince)}</span>
+                      )}
                     </div>
                   ))}
                 </td>

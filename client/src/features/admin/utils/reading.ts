@@ -10,17 +10,19 @@ export const bookingAt = (sensor: Sensor, now: string) =>
   )
 
 /** What the admin can make the sensor report, depending on the booking. */
-export type ReadingChoice = 'arrived' | 'still-there' | 'left'
+export type ReadingChoice = 'arrived' | 'still-there' | 'left' | 'back'
 
 export const choiceLabels: Record<ReadingChoice, string> = {
   arrived: 'Person arrived',
   'still-there': 'Still there',
   left: 'Left',
+  back: 'Came back',
 }
 
 export function choicesFor(booking?: ActiveBooking): ReadingChoice[] {
   if (!booking) return ['arrived', 'left']
-  return booking.status === 'CHECKED_IN' ? ['still-there', 'left'] : ['arrived']
+  if (booking.status !== 'CHECKED_IN') return ['arrived']
+  return booking.awaySince ? ['back'] : ['still-there', 'left']
 }
 
 /** The message the sensor would send. Battery and signal are made up until it has sent one. */
@@ -38,8 +40,8 @@ export function toUplink(sensor: Sensor, buildingId: number, choice: ReadingChoi
 
 export const resultText: Record<UplinkResult, (username: string) => string> = {
   CHECKED_IN: (username) => `Checked in ${username}`,
-  ENDED: (username) => `${username} left: booking ended, the space is free`,
-  STILL_THERE: (username) => `${username} is still there`,
+  AWAY: (username) => `${username} left: the booking ends in 15 minutes unless they come back`,
+  STILL_THERE: (username) => `${username} is there: the booking goes on`,
   NOT_ARRIVED: (username) => `Nobody there yet: ${username} is not checked in`,
   TOO_LATE: (username) => `Too late: check-in for ${username} has closed`,
   NO_BOOKING: () => 'No booking now: nothing to change',

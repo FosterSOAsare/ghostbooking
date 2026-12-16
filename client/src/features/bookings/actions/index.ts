@@ -80,6 +80,8 @@ export interface Booking {
   status: BookingStatus | 'RELEASED' | 'ENDED'
   checkedInAt: string | null
   checkInSource: 'SENSOR' | 'QR' | null
+  /** Since when the sensor has seen nobody there. After 15 minutes the booking ends. */
+  awaySince: string | null
 }
 
 /** Still holds its space: not released or checked out. */
