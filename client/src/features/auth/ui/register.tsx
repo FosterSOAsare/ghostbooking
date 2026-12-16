@@ -9,7 +9,7 @@ const schema = z.object({
   password: z.string().min(1, 'Password is required.').min(8, 'At least 8 characters.'),
 })
 
-const inputClass = 'w-full border bg-white px-4 py-3 text-sm text-gray-900 focus:outline-none'
+const inputClass = 'w-full border bg-white px-4 py-3 text-base text-gray-900 sm:text-sm focus:outline-none'
 const inputState = (invalid: boolean) =>
   invalid ? 'border-primary focus:border-primary' : 'border-gray-200 focus:border-primary'
 const labelClass = 'eyebrow mb-2 block text-gray-400'
@@ -25,7 +25,7 @@ export function RegisterForm({ onLogin }: { onLogin: () => void }) {
   const onSubmit = handleSubmit((values) => createAccount.mutate(values))
 
   return (
-    <form noValidate className="mt-8 space-y-5" onSubmit={onSubmit}>
+    <form noValidate className="mt-6 space-y-5 sm:mt-8" onSubmit={onSubmit}>
       <div>
         <label htmlFor="register-username" className={labelClass}>
           Username

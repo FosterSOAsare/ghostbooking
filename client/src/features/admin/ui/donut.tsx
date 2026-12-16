@@ -20,7 +20,7 @@ export function Donut({ title, parts, center }: Props) {
   const total = parts.reduce((n, p) => n + p.value, 0)
 
   return (
-    <section className="border border-gray-100 bg-white p-6 shadow-sm">
+    <section className="border border-gray-100 bg-white p-4 sm:p-6 shadow-sm">
       <h2 className="text-xl">{title}</h2>
       <div className="mt-4 flex flex-col items-center gap-5">
         <div className="relative h-40 w-40 shrink-0">

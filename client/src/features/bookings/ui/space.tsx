@@ -16,8 +16,8 @@ export function SpaceRow({ space, onBook }: { space: FloorSpace; onBook?: (space
   const kind = space.type === 'ROOM' ? `Room · ${space.capacity} seats` : 'Desk'
 
   return (
-    <li className="flex flex-col gap-4 border border-gray-100 bg-white p-5 shadow-sm transition-shadow hover:shadow-md md:flex-row md:items-center">
-      <div className="flex-1">
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border border-gray-100 bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5 lg:flex-nowrap">
+      <div className="w-full lg:w-auto lg:flex-1">
         <p className="flex items-center gap-2 font-marcellus text-lg text-gray-900">
           {space.name}
           {!space.hasSensor && (
@@ -45,12 +45,12 @@ export function SpaceRow({ space, onBook }: { space: FloorSpace; onBook?: (space
         <button
           type="button"
           onClick={() => onBook(space)}
-          className="cursor-pointer self-start bg-primary px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-white transition-colors hover:bg-black md:self-center"
+          className="cursor-pointer bg-primary px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-white transition-colors hover:bg-black"
         >
           Book
         </button>
       ) : (
-        <span className={`eyebrow self-start px-3 py-1.5 md:self-center ${style.className}`}>{style.label}</span>
+        <span className={`eyebrow px-3 py-1.5 ${style.className}`}>{style.label}</span>
       )}
     </li>
   )

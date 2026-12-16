@@ -38,7 +38,8 @@ export function BookingList() {
     )
 
   return (
-    <section>
+    // At least a screen tall on phones, so there is room to scroll back up to a shorter list.
+    <section className="max-md:min-h-dvh">
       <StatusFilters
         filters={filters.map((f) => ({
           value: f.value,
@@ -58,7 +59,7 @@ export function BookingList() {
           )}
         </div>
       ) : shown.length === 0 ? (
-        <div className="mt-6 border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500">
+        <div className="mt-6 border border-dashed border-gray-300 p-4 text-center sm:p-8 text-sm text-gray-500">
           {filter.value ? 'No bookings match this filter.' : 'No bookings now or later today.'}
         </div>
       ) : (

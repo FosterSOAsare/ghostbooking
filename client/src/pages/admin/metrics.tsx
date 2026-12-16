@@ -32,7 +32,7 @@ export function AdminMetrics() {
     <>
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-4xl leading-tight">Overview</h1>
+          <h1 className="text-3xl leading-tight sm:text-4xl">Overview</h1>
           <p className="mt-3 text-sm text-gray-500">All sites, today at {now}.</p>
         </div>
         <PeriodFilter value={period} onChange={showPeriod} />
@@ -69,7 +69,7 @@ function Overview({
 
   return (
     <>
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-4 lg:grid-cols-4">
         <Stat label="In use now" value={pct(inUse, spaces)} detail={`${inUse} of ${spaces} spaces have someone checked in`} />
         <Stat
           label="Check-in rate"
@@ -89,7 +89,7 @@ function Overview({
       </div>
 
       {/* Same colours as the building chart: red checked in, amber booked with nobody there, grey the rest */}
-      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+      <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3 md:max-lg:[&>:last-child]:col-span-2">
         <Donut
           title="Spaces right now"
           center={{ value: pct(inUse, spaces), label: 'In use' }}
@@ -117,19 +117,19 @@ function Overview({
         />
       </div>
 
-      <section className="mt-6 border border-gray-100 bg-white p-6 shadow-sm md:p-8">
+      <section className="mt-6 border border-gray-100 bg-white p-4 shadow-sm sm:p-6 md:p-8">
         <h2 className="text-2xl">Spaces booked through today</h2>
         <p className="mt-1 text-xs text-gray-500">
-          Counted at each quarter hour, until a booking ends or is released. Hover for the number at a time.
+          Counted at each quarter hour, until a booking ends or is released. Hover or tap for the number at a time.
         </p>
         <div className="mt-4">
           <DayChart data={day.map((slot) => ({ minute: toMinutes(slot.time), booked: slot.spaces }))} now={toMinutes(now)} />
         </div>
       </section>
 
-      <section className="mt-6 border border-gray-100 bg-white p-6 shadow-sm md:p-8">
+      <section className="mt-6 border border-gray-100 bg-white p-4 shadow-sm sm:p-6 md:p-8">
         <h2 className="text-2xl">Spaces by building, now</h2>
-        <p className="mb-4 mt-1 text-xs text-gray-500">Share of each building's spaces. Hover a building for the counts.</p>
+        <p className="mb-4 mt-1 text-xs text-gray-500">Share of each building's spaces. Hover or tap a building for the counts.</p>
         <UsageChart buildings={buildings} />
       </section>
     </>

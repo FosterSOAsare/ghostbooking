@@ -10,7 +10,7 @@ const tabs = [
 /** Tabs between the admin pages; the active one is underlined. */
 export function AdminTabs() {
   return (
-    <nav aria-label="Admin" className="mt-4 flex gap-8 border-b border-gray-200">
+    <nav aria-label="Admin" className="mt-4 flex justify-between sm:justify-start sm:gap-8 border-b border-gray-200">
       {tabs.map((tab) => (
         <NavLink
           key={tab.to}

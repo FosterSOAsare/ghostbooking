@@ -11,10 +11,10 @@ export function AdminLayout() {
     <RequireSignIn reason="Sign in as an admin to open this page.">
       {(user) =>
         user.role === 'ADMIN' ? (
-          <main className="mx-auto max-w-6xl px-6 py-12">
+          <main className="mx-auto max-w-6xl p-4 sm:px-6 sm:py-12">
             <p className="eyebrow text-primary">Admin</p>
             <AdminTabs />
-            <div className="mt-10">
+            <div className="mt-6 sm:mt-10">
               {/* The tabs stay while a page's code downloads */}
               <Suspense fallback={<Loading label="Loading page" />}>
                 <Outlet />

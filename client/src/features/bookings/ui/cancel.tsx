@@ -40,7 +40,7 @@ export function CancelBooking({ bookingId, endAt, name, location, time }: Props)
           reset()
           setOpen(true)
         }}
-        className="cursor-pointer self-start border border-gray-300 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-gray-700 transition-colors hover:border-primary hover:text-primary md:self-center"
+        className="cursor-pointer border border-gray-300 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-gray-700 transition-colors hover:border-primary hover:text-primary"
       >
         Cancel booking
       </button>
@@ -59,7 +59,7 @@ export function CancelBooking({ bookingId, endAt, name, location, time }: Props)
               role="dialog"
               aria-modal="true"
               aria-labelledby="cancel-title"
-              className="relative w-full max-w-md bg-white p-8 shadow-xl"
+              className="relative max-h-full w-full max-w-md overflow-y-auto bg-white p-4 sm:p-8 shadow-xl"
               initial={{ opacity: 0, y: 24, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 24, scale: 0.97 }}
@@ -75,7 +75,7 @@ export function CancelBooking({ bookingId, endAt, name, location, time }: Props)
               <p className="mt-4 text-sm text-gray-500">The space will be free for someone else to book.</p>
               {cancel.error && <p className="mt-4 text-sm text-primary">{cancel.error.message}</p>}
 
-              <div className="mt-8 flex gap-3">
+              <div className="mt-6 flex gap-3 sm:mt-8">
                 <button
                   type="button"
                   disabled={isPending}

@@ -15,7 +15,7 @@ interface Props {
 export function Booked({ space, start, end, people, title, onClose }: Props) {
   const isRoom = space.type === 'ROOM'
   return (
-    <div className="p-8 text-center md:p-10">
+    <div className="p-4 text-center sm:p-8 md:p-10">
       <motion.span
         className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white"
         initial={{ scale: 0 }}

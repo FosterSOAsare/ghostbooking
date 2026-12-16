@@ -12,9 +12,9 @@ export function Heading() {
   const time = useClock()
 
   return (
-    <div className="flex flex-col gap-6 border-b border-gray-200 pb-8 md:flex-row md:items-end md:justify-between">
+    <div className="flex flex-col gap-4 border-b border-gray-200 pb-6 sm:gap-6 sm:pb-8 md:flex-row md:items-end md:justify-between">
       <div>
-        <nav className="flex items-center gap-2 text-primary">
+        <nav className="flex flex-wrap items-center gap-2 text-primary">
           {building ? (
             <button type="button" className={crumb} onClick={onLocations}>
               Locations
@@ -45,7 +45,7 @@ export function Heading() {
         <AnimatePresence mode="wait">
           <motion.h1
             key={building?.id ?? 'all'}
-            className="mt-3 text-4xl leading-tight"
+            className="mt-3 text-3xl leading-tight sm:text-4xl"
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}

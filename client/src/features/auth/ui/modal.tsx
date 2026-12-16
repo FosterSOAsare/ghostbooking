@@ -37,7 +37,7 @@ export function AuthModal({ open, reason, onClose }: Props) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="auth-title"
-            className="relative w-full max-w-md bg-white p-8 shadow-xl md:p-10"
+            className="relative max-h-full w-full max-w-md overflow-y-auto bg-white p-4 sm:p-8 shadow-xl md:p-10"
             initial={{ opacity: 0, y: 24, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.97 }}

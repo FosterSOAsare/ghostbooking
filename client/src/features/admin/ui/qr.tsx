@@ -46,7 +46,7 @@ export function QrModal({ space, onClose }: Props) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="qr-title"
-            className="relative w-full max-w-md bg-white p-8 shadow-xl md:p-10"
+            className="relative max-h-full w-full max-w-md overflow-y-auto bg-white p-4 sm:p-8 shadow-xl md:p-10"
             initial={{ opacity: 0, y: 24, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.97 }}
@@ -118,7 +118,7 @@ function Content({ space, onClose }: { space: QrSpace; onClose: () => void }) {
 
       {/* The sticker: what gets printed and stuck on the desk */}
       <motion.div
-        className="mx-auto mt-8 flex w-fit flex-col items-center border border-gray-200 p-6"
+        className="mx-auto mt-6 flex w-fit flex-col items-center border border-gray-200 p-4 sm:mt-8 sm:p-6"
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: 0.1, type: 'spring', stiffness: 300, damping: 22 }}
@@ -130,7 +130,7 @@ function Content({ space, onClose }: { space: QrSpace; onClose: () => void }) {
 
       <p className="mt-6 break-all text-center font-mono text-xs text-gray-500">{url}</p>
 
-      <div className="mt-8 flex gap-3">
+      <div className="mt-6 flex gap-3 sm:mt-8">
         <button
           type="button"
           onClick={onClose}

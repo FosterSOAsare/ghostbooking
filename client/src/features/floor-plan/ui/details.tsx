@@ -6,7 +6,7 @@ export function Details({ space, onBook }: { space: FloorSpace; onBook?: () => v
   const kind = space.type === 'ROOM' ? `Meeting room · ${space.capacity} seats` : 'Desk'
 
   return (
-    <aside className="border border-gray-100 bg-white p-8 shadow-sm">
+    <aside className="border border-gray-100 bg-white p-4 sm:p-8 shadow-sm">
       <p className="eyebrow text-gray-500">{kind}</p>
       <h2 className="mt-2 text-3xl">{space.name}</h2>
 

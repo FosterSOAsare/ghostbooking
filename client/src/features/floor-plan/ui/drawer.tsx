@@ -41,7 +41,7 @@ export function Drawer() {
             <button
               type="button"
               onClick={onClose}
-              className="eyebrow absolute right-6 top-6 z-10 text-gray-500 hover:text-primary"
+              className="eyebrow absolute right-4 top-4 sm:right-6 sm:top-6 z-10 text-gray-500 hover:text-primary"
             >
               Close ✕
             </button>

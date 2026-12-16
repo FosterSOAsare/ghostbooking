@@ -13,7 +13,7 @@ export function Meter({ title, part, rest, note }: Props) {
   const share = total ? Math.round((part.value / total) * 100) : 0
 
   return (
-    <section className="border border-gray-100 bg-white p-6 shadow-sm">
+    <section className="border border-gray-100 bg-white p-4 sm:p-6 shadow-sm">
       <h2 className="text-xl">{title}</h2>
       <p className="mt-4 font-marcellus text-4xl tabular-nums text-gray-900">{share}%</p>
       <p className="mt-1 text-xs text-gray-500">{part.label}</p>

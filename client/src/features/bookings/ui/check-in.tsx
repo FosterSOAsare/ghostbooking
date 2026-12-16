@@ -85,7 +85,7 @@ export function CheckInCard({ space }: { space: FloorSpace }) {
 
   return (
     <article
-      className={`flex grow flex-col border-y px-6 py-6 text-center transition-colors duration-500 md:grid md:grow-0 md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-16 md:border md:p-14 md:text-left ${background(step)}`}
+      className={`flex grow flex-col border-y p-4 text-center transition-colors duration-500 md:grid md:grow-0 md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-16 md:border md:p-14 md:text-left ${background(step)}`}
     >
       <div>
         <p className="flex justify-between gap-4 text-sm text-gray-600">

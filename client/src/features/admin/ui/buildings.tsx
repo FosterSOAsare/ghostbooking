@@ -12,7 +12,7 @@ export function BuildingPicker({ buildings, selectedId, onSelect }: Props) {
   const { data: sensors } = useSensorCounts()
 
   return (
-    <nav aria-label="Buildings" className="flex flex-col gap-2 self-start">
+    <nav aria-label="Buildings" className="grid grid-cols-2 gap-2 self-start md:grid-cols-3 lg:grid-cols-1">
       {buildings.map((b) => {
         const active = b.id === selectedId
         const missing = sensors ? b.spaces - (sensors[b.id] ?? 0) : 0
@@ -22,7 +22,7 @@ export function BuildingPicker({ buildings, selectedId, onSelect }: Props) {
             type="button"
             aria-pressed={active}
             onClick={() => onSelect(b.id)}
-            className={`relative cursor-pointer border px-5 py-4 text-left transition-colors ${
+            className={`relative cursor-pointer border p-4 text-left sm:px-5 transition-colors ${
               active ? 'border-primary/40 bg-primary/5' : 'border-gray-200 bg-white hover:bg-gray-50'
             }`}
           >

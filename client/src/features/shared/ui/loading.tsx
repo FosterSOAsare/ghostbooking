@@ -1,7 +1,7 @@
 import { LoaderCircle, RotateCw } from 'lucide-react'
 import { motion } from 'motion/react'
 
-const box = 'flex min-h-80 flex-col items-center justify-center gap-4 border border-dashed border-gray-200 bg-white/60 p-8 text-center'
+const box = 'flex min-h-80 flex-col items-center justify-center gap-4 border border-dashed border-gray-200 bg-white/60 p-4 sm:p-8 text-center'
 
 /** Shown while a query loads. Fades in after a moment, so fast loads don't flash it. */
 export function Loading({ label }: { label: string }) {

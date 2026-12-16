@@ -21,7 +21,7 @@ export function Floors({ building }: { building: BuildingWithFloors }) {
 
   return (
     <motion.div
-      className="grid items-start gap-10 lg:grid-cols-[16rem_1fr]"
+      className="grid items-start gap-6 sm:gap-10 lg:grid-cols-[16rem_1fr]"
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 16 }}

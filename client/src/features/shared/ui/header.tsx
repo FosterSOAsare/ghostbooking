@@ -17,9 +17,9 @@ export function Header() {
   return (
     <header className="border-b border-gray-100 bg-white">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 sm:gap-6 sm:px-6">
-        <span className="whitespace-nowrap py-5 font-marcellus text-lg text-gray-900 sm:text-xl">Ghost Booking</span>
+        <span className="whitespace-nowrap py-5 font-marcellus text-base text-gray-900 min-[360px]:text-lg sm:text-xl">Ghost Booking</span>
 
-        <nav className="flex gap-3 self-stretch sm:gap-8">
+        <nav className="flex gap-2 self-stretch min-[360px]:gap-3 sm:gap-8">
           {(isAdmin ? [...links, adminLink] : links).map((link) => (
             <NavLink
               key={link.to}
@@ -43,7 +43,7 @@ export function Header() {
         <div className="flex items-center gap-6">
           {/* People sign in before they can book, so everyone knows who booked what */}
           {user ? (
-            <span className="flex items-center gap-1 border-l border-gray-200 pl-3 sm:gap-2.5 sm:pl-6">
+            <span className="flex items-center gap-1 border-l border-gray-200 pl-2 min-[360px]:pl-3 sm:gap-2.5 sm:pl-6">
               {/* No room for it on phones next to the Admin link */}
               <span
                 className={`h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-bold uppercase text-white ${isAdmin ? 'hidden sm:flex' : 'flex'}`}
@@ -63,7 +63,7 @@ export function Header() {
                   <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" strokeLinecap="round" />
                 </svg>
               </span>
-              <span className="eyebrow text-gray-700 transition-colors group-hover:text-primary">Sign in</span>
+              <span className="eyebrow sr-only text-gray-700 transition-colors group-hover:text-primary min-[360px]:not-sr-only">Sign in</span>
             </button>
           )}
         </div>

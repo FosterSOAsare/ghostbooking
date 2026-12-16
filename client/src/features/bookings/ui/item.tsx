@@ -19,8 +19,8 @@ export function BookingItem({ booking, now }: { booking: ActiveBooking; now: str
   const badge = statusBadge[booking.status]
 
   return (
-    <li className="flex flex-col gap-4 border border-gray-100 bg-white p-5 shadow-sm transition-shadow hover:shadow-md md:flex-row md:items-center">
-      <div className="flex-1">
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border border-gray-100 bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5 lg:flex-nowrap">
+      <div className="w-full lg:w-auto lg:flex-1">
         <p className="font-marcellus text-lg text-gray-900">{booking.spaceName}</p>
         <p className="text-xs text-gray-500">
           {booking.spaceType === 'ROOM' ? 'Room' : 'Desk'} · {booking.building} · {booking.floor}
@@ -33,7 +33,7 @@ export function BookingItem({ booking, now }: { booking: ActiveBooking; now: str
       <p className="text-sm font-semibold tabular-nums text-gray-900">
         {hhmm.format(new Date(booking.startAt))}–{hhmm.format(new Date(booking.endAt))}
       </p>
-      <span className={`eyebrow self-start px-3 py-1.5 md:self-center ${badge.className}`}>{badge.label}</span>
+      <span className={`eyebrow px-3 py-1.5 ${badge.className}`}>{badge.label}</span>
     </li>
   )
 }

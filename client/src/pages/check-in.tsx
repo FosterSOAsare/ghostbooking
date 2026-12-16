@@ -28,7 +28,7 @@ export function CheckIn({ user }: Props) {
       )
     }
     return (
-      <main className="mx-auto max-w-md px-6 py-12">
+      <main className="mx-auto max-w-md p-4 sm:px-6 sm:py-12">
         {error ? <LoadError message={error.message} onRetry={() => refetch()} /> : <Loading label="Loading space" />}
       </main>
     )
