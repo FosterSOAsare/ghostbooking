@@ -152,8 +152,6 @@ cd server && ./mvnw test                  # needs PostgreSQL: the booking rules 
 cd client && npm run build && npm run lint
 ```
 
-GitHub Actions runs both on every push to `main`.
-
 ## Known limitations and next steps
 
 - **A silent sensor** (no message for 30 minutes) should show its space as "unknown", not "free".
